@@ -190,6 +190,7 @@ const en = {
     company: "Company",
     privacy: "Privacy",
     rights: "All rights reserved.",
+    parent: "A V.G. Global company.",
     staff: "Staff",
   },
   notFound: {
@@ -388,6 +389,7 @@ const zh: Dictionary = {
     company: "关于",
     privacy: "隐私",
     rights: "保留所有权利。",
+    parent: "V.G. Global 旗下品牌。",
     staff: "员工入口",
   },
   notFound: {

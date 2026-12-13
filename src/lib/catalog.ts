@@ -102,8 +102,8 @@ export type Catalog = {
 }
 
 const FALLBACK_SETTINGS: SiteSettings = {
-  storeNameEn: "VG Deal",
-  storeNameZh: "VG Deal",
+  storeNameEn: "VG Connect",
+  storeNameZh: "VG Connect",
   taglineEn: "",
   taglineZh: "",
   phone: null,

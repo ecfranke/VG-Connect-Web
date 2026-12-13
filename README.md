@@ -1,4 +1,4 @@
-# VG Deal Web
+# VG Connect Web
 
 客户前台。完整说明见上一级目录的 `README.md`。
 

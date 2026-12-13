@@ -91,7 +91,7 @@ export function Footer({
 
         <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {brand}. {d.footer.rights}
+            © {new Date().getFullYear()} {brand}. {d.footer.rights} {d.footer.parent}
           </p>
           <p className="flex gap-4">
             <Link
