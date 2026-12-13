@@ -2,6 +2,16 @@
 
 const isDev = process.env.NODE_ENV === "development"
 
+// Our public domain (from SITE_URL in .env). Server Actions (the inquiry form)
+// compare the browser's Origin with the Host header; if 宝塔 forwards
+// Host: localhost, this tells Next.js the real domain is allowed.
+let siteHost = ""
+try {
+  siteHost = process.env.SITE_URL ? new URL(process.env.SITE_URL).host : ""
+} catch {
+  siteHost = ""
+}
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -43,6 +53,7 @@ const nextConfig = {
     serverActions: {
       // Reject oversized form posts early
       bodySizeLimit: "16kb",
+      allowedOrigins: siteHost ? [siteHost] : [],
     },
   },
 }

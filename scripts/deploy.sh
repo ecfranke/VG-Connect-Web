@@ -78,7 +78,7 @@ bt_proxy_instructions() {
   3. 站点设置 → 反向代理 → 添加反向代理
        代理名称：vg-connect
        目标 URL：http://127.0.0.1:$APP_PORT
-       发送域名：\$host
+       发送域名：\$host   （宝塔会自动填成 localhost，请手动改成 \$host）
   4. 确认路由器把 80 / 443 端口转发到这台服务器，DNS 已指向这里。
      端口 $APP_PORT 只在本机监听，不需要在宝塔「安全」里放行。
 
