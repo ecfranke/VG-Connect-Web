@@ -1,0 +1,333 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   VG Deal design tokens — Apple-style neutrals with one action blue.
+   Every text/surface pair below was checked for contrast (see README).
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --bg: #ffffff;
+  --bg-alt: #f5f5f7;
+  --tile: #ffffff;
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --link: #0066cc;
+  --action: #0071e3;
+  --action-hover: #0077ed;
+  --on-action: #ffffff;
+  --border: #d2d2d7;
+  --hairline: rgba(0, 0, 0, 0.12);
+  --nav-bg: rgba(250, 250, 252, 0.8);
+  --nav-solid: #fafafc;
+  --nav-text: rgba(0, 0, 0, 0.8);
+  --flyout-scrim: rgba(232, 232, 237, 0.4);
+  --focus: #0071e3;
+  --danger: #d70015;
+  --success: #248a3d;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --bg-alt: #161617;
+    --tile: #1d1d1f;
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --link: #2997ff;
+    --action: #0071e3;
+    --action-hover: #0077ed;
+    --on-action: #ffffff;
+    --border: #424245;
+    --hairline: rgba(255, 255, 255, 0.16);
+    --nav-bg: rgba(22, 22, 23, 0.8);
+    --nav-solid: #161617;
+    --nav-text: rgba(255, 255, 255, 0.8);
+    --flyout-scrim: rgba(0, 0, 0, 0.45);
+    --focus: #2997ff;
+    --danger: #ff453a;
+    --success: #30d158;
+    color-scheme: dark;
+  }
+}
+
+/* Higher contrast when the person asks for it */
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: #3a3a3c;
+    --border: #8e8e93;
+    --nav-bg: var(--nav-solid);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text-2: #d1d1d6;
+      --border: #8e8e93;
+    }
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-alt);
+  --color-tile: var(--tile);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-link: var(--link);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-line: var(--border);
+  --color-hairline: var(--hairline);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable",
+    "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI",
+    sans-serif;
+  --breakpoint-nav: 834px;
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 64px;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+  font-feature-settings: "kern";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+/* Negative tracking suits Latin display type but crowds Chinese characters */
+:lang(zh) body,
+:lang(zh) .tracking-display,
+:lang(zh) .tracking-body {
+  letter-spacing: 0 !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ── Type scale (Apple marketing-page rhythm) ───────────────────────────── */
+@utility type-hero {
+  text-wrap: balance;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.009em;
+  @media (width >= 734px) {
+    font-size: 56px;
+    line-height: 1.07;
+    letter-spacing: -0.005em;
+  }
+  @media (width >= 1069px) {
+    font-size: 80px;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+}
+@utility type-headline {
+  text-wrap: balance;
+  font-size: 32px;
+  line-height: 1.125;
+  font-weight: 600;
+  letter-spacing: 0.004em;
+  @media (width >= 734px) {
+    font-size: 48px;
+    line-height: 1.08;
+    letter-spacing: -0.003em;
+  }
+}
+@utility type-title {
+  text-wrap: balance;
+  font-size: 24px;
+  line-height: 1.17;
+  font-weight: 600;
+  letter-spacing: 0.009em;
+  @media (width >= 734px) {
+    font-size: 28px;
+    line-height: 1.14;
+    letter-spacing: 0.007em;
+  }
+}
+@utility type-eyebrow {
+  font-size: 19px;
+  line-height: 1.21;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+  @media (width >= 734px) {
+    font-size: 21px;
+    line-height: 1.19;
+    letter-spacing: 0.011em;
+  }
+}
+@utility type-intro {
+  font-size: 19px;
+  line-height: 1.42;
+  font-weight: 400;
+  letter-spacing: 0.012em;
+  @media (width >= 734px) {
+    font-size: 21px;
+    line-height: 1.38;
+    letter-spacing: 0.011em;
+  }
+}
+@utility type-micro {
+  font-size: 12px;
+  line-height: 1.34;
+  letter-spacing: -0.01em;
+}
+
+/* ── Buttons & links ────────────────────────────────────────────────────── */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-height: 44px;
+  padding: 11px 22px;
+  border-radius: 980px;
+  font-size: 17px;
+  line-height: 1.18;
+  font-weight: 400;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+@utility btn-primary {
+  background: var(--action);
+  color: var(--on-action);
+  &:hover {
+    background: var(--action-hover);
+  }
+}
+@utility btn-secondary {
+  color: var(--action);
+  box-shadow: inset 0 0 0 1px var(--action);
+  &:hover {
+    background: var(--action);
+    color: var(--on-action);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .btn-secondary {
+    color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+  }
+}
+@utility btn-sm {
+  min-height: 32px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+@utility link-arrow {
+  color: var(--link);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  &:hover {
+    text-decoration: underline;
+  }
+  &::after {
+    content: "";
+    width: 0.5em;
+    height: 0.5em;
+    border-right: 1.5px solid currentColor;
+    border-top: 1.5px solid currentColor;
+    transform: rotate(45deg) translateY(1px);
+    margin-inline-start: 0.2em;
+  }
+}
+
+/* ── Frosted material: navigation layer only (never content) ─────────────── */
+@utility glass {
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--nav-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Scroll gallery (horizontal cards with scroll-snap) ───────────────────── */
+@utility gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(86vw, 372px);
+  gap: 20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(22px, calc((100vw - 980px) / 2));
+  padding-inline: max(22px, calc((100vw - 980px) / 2));
+  padding-block: 4px 32px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* ── Reveal on scroll (only once JS has confirmed it can show it again) ───── */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.9s cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 0.9s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  /* Replace movement with a plain fade */
+  .js .reveal {
+    transform: none;
+    transition: opacity 0.3s linear;
+  }
+}
+
+/* Global-nav flyout & mobile menu motion */
+@keyframes nav-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes nav-item-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
