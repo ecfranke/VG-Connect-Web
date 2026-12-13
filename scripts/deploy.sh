@@ -77,10 +77,10 @@ bt_proxy_instructions() {
   2. 站点设置 → SSL → Let's Encrypt → 申请，然后打开「强制 HTTPS」
   3. 站点设置 → 反向代理 → 添加反向代理
        代理名称：vg-connect
-       目标 URL：http://127.0.0.1:$WEB_PORT
+       目标 URL：http://127.0.0.1:$APP_PORT
        发送域名：\$host
   4. 确认路由器把 80 / 443 端口转发到这台服务器，DNS 已指向这里。
-     端口 $WEB_PORT 只在本机监听，不需要在宝塔「安全」里放行。
+     端口 $APP_PORT 只在本机监听，不需要在宝塔「安全」里放行。
 
   参考配置：$SRC_DIR/deploy/bt-nginx-proxy.conf
 MSG
@@ -100,6 +100,8 @@ main() {
   step "配置"
   install_env
   validate_env "$SHARED/.env" "${REQUIRED_ENV[@]}"
+  load_ports
+  check_web_exposure
   check_admin_reachable
 
   release_flow

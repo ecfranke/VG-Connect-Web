@@ -20,11 +20,10 @@ Group=vgconnect
 WorkingDirectory=/opt/vg-connect/web/current
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1
-# Only reachable through the reverse proxy on the same machine (宝塔 Nginx).
-# Visitors never connect to port 3000 directly.
-Environment=HOST=127.0.0.1
-Environment=PORT=3000
-ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H ${HOST} -p ${PORT}
+# Listen address and port come from PORT / HOST in shared/.env
+# (defaults 127.0.0.1:3000: only 宝塔 Nginx on this machine connects;
+# visitors never reach this port directly).
+ExecStart=/usr/bin/node scripts/next.mjs start
 Restart=on-failure
 RestartSec=5
 
