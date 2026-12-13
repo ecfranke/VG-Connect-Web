@@ -1,11 +1,12 @@
 # VG Connect Web — systemd unit (Debian 12/13)
 #
-# Install:
+# Manual install (the deploy script does this for you):
 #   sudo cp deploy/vg-connect-web.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now vg-connect-web
 #
-# App settings live in /opt/vg-connect/VG_Connect_Web/.env
+# Installed and updated by scripts/deploy.sh / scripts/update.sh.
+# App settings live in /opt/vg-connect/web/shared/.env
 
 [Unit]
 Description=VG Connect Web (public website)
@@ -16,11 +17,11 @@ Wants=network-online.target
 Type=simple
 User=vgconnect
 Group=vgconnect
-WorkingDirectory=/opt/vg-connect/VG_Connect_Web
+WorkingDirectory=/opt/vg-connect/web/current
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1
-# Only reachable through the reverse proxy on the same machine (Caddy/Nginx/
-# cloudflared). Visitors never connect to port 3000 directly.
+# Only reachable through the reverse proxy on the same machine (宝塔 Nginx).
+# Visitors never connect to port 3000 directly.
 Environment=HOST=127.0.0.1
 Environment=PORT=3000
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H ${HOST} -p ${PORT}
@@ -30,7 +31,8 @@ RestartSec=5
 # ── Hardening ───────────────────────────────────────────────────────────────
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/opt/vg-connect/VG_Connect_Web/.next
+# Next.js writes its cache inside the release folder
+ReadWritePaths=/opt/vg-connect/web/releases
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

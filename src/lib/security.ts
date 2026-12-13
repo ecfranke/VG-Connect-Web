@@ -40,7 +40,7 @@ export function checkFormToken(token: unknown): "ok" | "fast" | "bad" {
    Next.js keeps any X-Forwarded-For a visitor sends, so which header to trust
    depends on what sits in front of this site (TRUST_PROXY):
 
-   "true"        your own Caddy/Nginx → use the LAST X-Forwarded-For entry
+   "true"        宝塔 / Nginx reverse proxy → use the LAST X-Forwarded-For entry
                  (the one your proxy added; earlier entries can be faked)
    "cloudflare"  Cloudflare Tunnel / proxy → use CF-Connecting-IP
                  (only safe if the site is reachable ONLY through Cloudflare)
