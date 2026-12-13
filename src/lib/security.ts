@@ -37,18 +37,28 @@ export function checkFormToken(token: unknown): "ok" | "fast" | "bad" {
 }
 
 /* ── Client IP ────────────────────────────────────────────────────────────
-   Behind your own proxy (TRUST_PROXY=true) we read the header it sets.
-   Without one, Next.js fills X-Forwarded-For from the connection; a client
-   could fake it, so treat it as best-effort — the global limits below and the
-   admin's database limit still cap total volume. */
+   Next.js keeps any X-Forwarded-For a visitor sends, so which header to trust
+   depends on what sits in front of this site (TRUST_PROXY):
+
+   "true"        your own Caddy/Nginx → use the LAST X-Forwarded-For entry
+                 (the one your proxy added; earlier entries can be faked)
+   "cloudflare"  Cloudflare Tunnel / proxy → use CF-Connecting-IP
+                 (only safe if the site is reachable ONLY through Cloudflare)
+   anything else no proxy → best effort; a visitor could fake it, but the
+                 global limits here and the admin's database limit still apply */
 
 export async function clientIp() {
   const h = await headers()
-  const xff = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? []
-  if (process.env.TRUST_PROXY === "true") {
-    return h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? xff[0] ?? "unknown"
-  }
-  return xff[0] ?? "unknown"
+  const chain =
+    h
+      .get("x-forwarded-for")
+      ?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean) ?? []
+  const mode = process.env.TRUST_PROXY
+  if (mode === "cloudflare") return h.get("cf-connecting-ip") ?? "unknown"
+  if (mode === "true") return chain.at(-1) ?? "unknown"
+  return chain[0] ?? "unknown"
 }
 
 /* ── In-memory sliding-window rate limit ──────────────────────────────────
