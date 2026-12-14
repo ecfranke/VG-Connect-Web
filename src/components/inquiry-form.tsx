@@ -9,6 +9,7 @@ import type { Dictionary } from "@/lib/dictionary"
 import type { Locale } from "@/lib/i18n"
 
 import { submitInquiry } from "@/actions/inquiry"
+import { CURRENT_CARRIERS } from "@/lib/current-carriers"
 
 type Props = {
   locale: Locale
@@ -17,12 +18,40 @@ type Props = {
   type: "MOBILE" | "INTERNET" | "GENERAL"
   planId?: string
   dealTitle?: string
+  /** Set for plan inquiries: decides which details we must collect */
+  billing?: "PREPAID" | "POSTPAID"
 }
 
-export function InquiryForm({ locale, d, token, type, planId, dealTitle }: Props) {
+/** Luhn check, so a mistyped card number is caught before sending */
+function luhnOk(d: string) {
+  let sum = 0
+  for (let i = 0; i < d.length; i++) {
+    let n = Number(d[d.length - 1 - i])
+    if (i % 2 === 1) {
+      n *= 2
+      if (n > 9) n -= 9
+    }
+    sum += n
+  }
+  return sum % 10 === 0
+}
+
+function todayIso() {
+  const n = new Date()
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`
+}
+
+export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing }: Props) {
   const t = d.form
   const [state, action, pending] = useActionState<InquiryState, FormData>(submitInquiry, { status: "idle" })
   const [contact, setContact] = useState<"phone" | "text" | "email">("phone")
+  const [idOption, setIdOption] = useState<"DOMESTIC" | "FOREIGN">("DOMESTIC")
+  const [lineOption, setLineOption] = useState<"NEW" | "PORT">("NEW")
+  const [simType, setSimType] = useState<"PHYSICAL" | "ESIM">("PHYSICAL")
+  const [carrier, setCarrier] = useState("")
+  const askLine = Boolean(billing) && type === "MOBILE"
+  /** Card errors found in the browser (the number is never sent back to us) */
+  const [cardBad, setCardBad] = useState<string[]>([])
   const summaryRef = useRef<HTMLDivElement>(null)
   const successRef = useRef<HTMLHeadingElement>(null)
 
@@ -31,12 +60,61 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle }: Props
   useEffect(() => {
     const c = values.preferredContact
     if (c === "phone" || c === "text" || c === "email") setContact(c)
+    if (values.idOption === "DOMESTIC" || values.idOption === "FOREIGN") setIdOption(values.idOption)
+    if (values.lineOption === "NEW" || values.lineOption === "PORT") setLineOption(values.lineOption)
+    if (values.simType === "PHYSICAL" || values.simType === "ESIM") setSimType(values.simType)
+    if (values.carrierChoice) setCarrier(values.carrierChoice)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formKey])
 
-  const bad = new Set(state.status === "error" && state.error === "fields" ? state.fields ?? [] : [])
-  // Email is required when "Email" is the chosen contact method
-  const emailMsg = bad.has("email") && contact === "email" ? t.errors.emailRequired : t.errors.email
+  const bad = new Set([...(state.status === "error" && state.error === "fields" ? state.fields ?? [] : []), ...cardBad])
+  // Email is required for plan requests, and when "Email" is the contact method
+  const emailMsg = billing ? t.errors.emailPlan : bad.has("email") && contact === "email" ? t.errors.emailRequired : t.errors.email
+  const err = (name: string): string | undefined => {
+    if (!bad.has(name)) return undefined
+    const e = t.errors
+    const map: Record<string, string> = {
+      addressLine: e.address,
+      city: e.city,
+      province: e.province,
+      postalCode: billing ? e.postalRequired : e.postal,
+      birthDate: e.birthDate,
+      idType: e.fixBelow,
+      idNumber: e.idNumber,
+      passportNumber: e.idNumber,
+      visaNumber: e.idNumber,
+      idExpiry: e.expiry,
+      passportExpiry: e.expiry,
+      visaExpiry: e.expiry,
+      cardNumber: e.cardNumber,
+      cardExpiry: e.cardExpiry,
+      nationality: e.nationality,
+      iccid: e.iccid,
+      eid: e.eid,
+      imei: e.imei,
+      portNumber: e.portNumber,
+      carrierChoice: e.currentCarrier,
+      carrierOther: e.currentCarrier,
+      accountNumber: e.accountNumber,
+    }
+    return map[name] ?? e.fixBelow
+  }
+
+  /** Check the card in the browser first, so nobody has to retype it */
+  const onSubmit = (ev: React.FormEvent<HTMLFormElement>) => {
+    if (billing !== "POSTPAID" || idOption !== "DOMESTIC") return setCardBad([])
+    const f = new FormData(ev.currentTarget)
+    const num = String(f.get("cardNumber") ?? "").replace(/[\s-]/g, "")
+    const exp = /^(0?[1-9]|1[0-2])\s*\/\s*(\d{2}|\d{4})$/.exec(String(f.get("cardExpiry") ?? "").trim())
+    const problems: string[] = []
+    if (!/^\d{13,19}$/.test(num) || !luhnOk(num)) problems.push("cardNumber")
+    if (!exp || `${exp[2].length === 2 ? `20${exp[2]}` : exp[2]}-${exp[1].padStart(2, "0")}` < todayIso().slice(0, 7)) problems.push("cardExpiry")
+    setCardBad(problems)
+    if (problems.length > 0) {
+      ev.preventDefault()
+      document.getElementById(`f-${problems[0]}`)?.focus()
+    }
+  }
 
   useEffect(() => {
     if (state.status === "error") summaryRef.current?.focus()
@@ -82,7 +160,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle }: Props
   }
 
   return (
-    <form key={formKey} action={action} noValidate className="grid gap-10" aria-describedby="form-privacy">
+    <form key={formKey} action={action} onSubmit={onSubmit} noValidate className="grid gap-10" aria-describedby="form-privacy">
       <input type="hidden" name="t" value={token} />
       <input type="hidden" name="type" value={type} />
       {planId && <input type="hidden" name="planId" value={planId} />}
@@ -127,24 +205,245 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle }: Props
         <Field
           name="email"
           defaultValue={values.email}
-          label={contact === "email" ? t.email : `${t.email} (${t.optional})`}
+          label={billing || contact === "email" ? t.email : `${t.email} (${t.optional})`}
           type="email"
           inputMode="email"
           autoComplete="email"
-          required={contact === "email"}
+          required={Boolean(billing) || contact === "email"}
           error={bad.has("email") ? emailMsg : undefined}
         />
-        <Field
-          name="postalCode"
-          defaultValue={values.postalCode}
-          label={`${t.postal} (${t.optional})`}
-          autoComplete="postal-code"
-          maxLength={7}
-          hint={t.postalHint}
-          className="uppercase"
-          error={bad.has("postalCode") ? t.errors.postal : undefined}
-        />
+        {!billing && (
+          <Field
+            name="postalCode"
+            defaultValue={values.postalCode}
+            label={`${t.postal} (${t.optional})`}
+            autoComplete="postal-code"
+            maxLength={7}
+            hint={t.postalHint}
+            className="uppercase"
+            error={bad.has("postalCode") ? t.errors.postal : undefined}
+          />
+        )}
       </fieldset>
+
+      {billing && (
+        <fieldset className="grid gap-3">
+          <legend className="type-eyebrow mb-4">{t.sectionAddress}</legend>
+          {billing === "PREPAID" && <p className="-mt-1 mb-1 text-[14px] text-[var(--text-2)]">{t.prepaidNote}</p>}
+          <Field name="addressLine" defaultValue={values.addressLine} label={t.addressLine} autoComplete="address-line1" required maxLength={120} error={err("addressLine")} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field name="addressUnit" defaultValue={values.addressUnit} label={`${t.addressUnit} (${t.optional})`} autoComplete="address-line2" maxLength={20} />
+            <Field name="city" defaultValue={values.city} label={t.city} autoComplete="address-level2" required maxLength={60} error={err("city")} />
+          </div>
+          <div className="grid items-end gap-3 sm:grid-cols-2">
+            <Select
+              name="province"
+              label={t.province}
+              defaultValue={values.province || "ON"}
+              autoComplete="address-level1"
+              options={Object.entries(t.provinces).map(([value, label]) => ({ value, label }))}
+              error={err("province")}
+            />
+            <Field
+              name="postalCode"
+              defaultValue={values.postalCode}
+              label={t.postal}
+              autoComplete="postal-code"
+              required
+              maxLength={7}
+              className="uppercase"
+              error={err("postalCode")}
+            />
+          </div>
+        </fieldset>
+      )}
+
+      {askLine && (
+        <fieldset className="grid gap-3">
+          <legend className="type-eyebrow mb-4">{t.sectionLine}</legend>
+          <Choice name="lineOption" label={t.sectionLine} value={lineOption} onChange={setLineOption} options={t.lineOptions} />
+
+          {lineOption === "NEW" ? (
+            <div className="mt-3 grid gap-3">
+              <Choice name="simType" label={t.lineOptions.NEW} value={simType} onChange={setSimType} options={t.simTypes} />
+              {simType === "PHYSICAL" ? (
+                <Field
+                  name="iccid"
+                  defaultValue={values.iccid}
+                  label={`${t.iccid} (${t.optional})`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={24}
+                  hint={t.iccidHint}
+                  error={err("iccid")}
+                />
+              ) : (
+                <>
+                  <Field
+                    name="eid"
+                    defaultValue={values.eid}
+                    label={t.eid}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    spellCheck={false}
+                    required
+                    maxLength={40}
+                    error={err("eid")}
+                  />
+                  <Field
+                    name="imei"
+                    defaultValue={values.imei}
+                    label={t.imei}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    spellCheck={false}
+                    required
+                    maxLength={20}
+                    hint={t.esimHint}
+                    error={err("imei")}
+                  />
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-3">
+              <Field
+                name="portNumber"
+                defaultValue={values.portNumber}
+                label={t.portNumber}
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                required
+                maxLength={20}
+                error={err("portNumber")}
+              />
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <Select
+                  name="carrierChoice"
+                  label={t.currentCarrier}
+                  value={carrier}
+                  onChange={(e) => setCarrier(e.target.value)}
+                  options={[
+                    { value: "", label: "—" },
+                    ...CURRENT_CARRIERS.map((c) => ({ value: c, label: c })),
+                    { value: "OTHER", label: t.otherCarrier },
+                  ]}
+                  error={err("carrierChoice")}
+                />
+                {carrier === "OTHER" && (
+                  <Field name="carrierOther" defaultValue={values.carrierOther} label={t.otherCarrierName} autoComplete="off" required maxLength={60} error={err("carrierOther")} />
+                )}
+              </div>
+              <Field
+                name="accountNumber"
+                label={t.accountNumber}
+                autoComplete="off"
+                spellCheck={false}
+                required
+                maxLength={30}
+                className="uppercase"
+                hint={t.accountHint}
+                error={err("accountNumber")}
+              />
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {billing === "POSTPAID" && (
+        <fieldset className="grid gap-3">
+          <legend className="type-eyebrow mb-2">{t.sectionId}</legend>
+          <p className="mb-2 text-[14px] text-[var(--text-2)]">{t.idIntro}</p>
+          <DateField name="birthDate" label={t.birthDate} defaultValue={values.birthDate} autoComplete="bday" max={todayIso()} error={err("birthDate")} />
+
+          <div role="radiogroup" aria-label={t.sectionId} className="mt-3 grid gap-3 sm:grid-cols-2">
+            {(["DOMESTIC", "FOREIGN"] as const).map((value) => (
+              <label
+                key={value}
+                className={clsx(
+                  "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 text-center text-[15px] transition-shadow md:text-[17px]",
+                  "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
+                  idOption === value
+                    ? "shadow-[inset_0_0_0_2px_var(--action)]"
+                    : "shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--text-2)]"
+                )}
+              >
+                <input
+                  type="radio"
+                  name="idOption"
+                  value={value}
+                  checked={idOption === value}
+                  onChange={() => {
+                    setIdOption(value)
+                    setCardBad([])
+                  }}
+                  className="sr-only"
+                />
+                {t.idOptions[value]}
+              </label>
+            ))}
+          </div>
+
+          {idOption === "DOMESTIC" ? (
+            <div className="mt-3 grid gap-3">
+              <Select
+                name="idType"
+                label={t.idType}
+                defaultValue={values.idType || "DRIVERS_LICENCE"}
+                options={Object.entries(t.idTypes).map(([value, label]) => ({ value, label }))}
+                error={err("idType")}
+              />
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <Field name="idNumber" defaultValue={values.idNumber} label={t.idNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("idNumber")} />
+                <DateField name="idExpiry" label={t.idExpiry} defaultValue={values.idExpiry} min={todayIso()} error={err("idExpiry")} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <Field
+                  name="cardNumber"
+                  label={t.cardNumber}
+                  inputMode="numeric"
+                  autoComplete="cc-number"
+                  spellCheck={false}
+                  required
+                  maxLength={23}
+                  error={err("cardNumber")}
+                />
+                <Field
+                  name="cardExpiry"
+                  defaultValue={values.cardExpiry}
+                  label={t.cardExpiry}
+                  inputMode="numeric"
+                  autoComplete="cc-exp"
+                  required
+                  maxLength={7}
+                  error={err("cardExpiry")}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-3">
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <Field name="passportNumber" defaultValue={values.passportNumber} label={t.passportNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("passportNumber")} />
+                <DateField name="passportExpiry" label={t.passportExpiry} defaultValue={values.passportExpiry} min={todayIso()} error={err("passportExpiry")} />
+              </div>
+              <Field name="nationality" defaultValue={values.nationality} label={t.nationality} autoComplete="country-name" required maxLength={56} error={err("nationality")} />
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <Field name="visaNumber" defaultValue={values.visaNumber} label={t.visaNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("visaNumber")} />
+                <DateField name="visaExpiry" label={t.visaExpiry} defaultValue={values.visaExpiry} min={todayIso()} error={err("visaExpiry")} />
+              </div>
+            </div>
+          )}
+
+          <p className="mt-2 flex items-start gap-2 text-[12px] leading-[1.4] text-[var(--text-2)]">
+            <svg viewBox="0 0 16 16" className="mt-0.5 size-3.5 shrink-0" aria-hidden>
+              <path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7M3.5 7h9v7h-9z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+            </svg>
+            {t.idSecurity}
+          </p>
+        </fieldset>
+      )}
 
       <fieldset className="grid gap-6">
         <legend className="type-eyebrow mb-4">{t.sectionReach}</legend>
@@ -319,6 +618,133 @@ function Field({
           {hint}
         </p>
       )}
+    </div>
+  )
+}
+
+function FieldError({ id, error }: { id: string; error?: string }) {
+  if (!error) return null
+  return (
+    <p id={`${id}-error`} className="flex items-center gap-1.5 text-[14px] text-[var(--danger)]">
+      <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" aria-hidden>
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M8 4.5v4.2M8 11v.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      {error}
+    </p>
+  )
+}
+
+const boxClass = (error?: string) =>
+  clsx(
+    "h-14 w-full rounded-xl bg-[var(--tile)] px-4 text-[17px] focus:outline-none",
+    error
+      ? "shadow-[inset_0_0_0_2px_var(--danger)]"
+      : "shadow-[inset_0_0_0_1px_var(--border)] focus:shadow-[inset_0_0_0_2px_var(--action)]"
+  )
+
+/** Select with its label above (a floating label can't sit inside a select) */
+function Select({
+  name,
+  label,
+  options,
+  error,
+  ...rest
+}: {
+  name: string
+  label: string
+  options: { value: string; label: string }[]
+  error?: string
+} & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = `f-${name}`
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-[14px] text-[var(--text-2)]">
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          name={name}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={clsx(boxClass(error), "appearance-none pe-10")}
+          {...rest}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <svg viewBox="0 0 10 6" className="pointer-events-none absolute end-4 top-1/2 size-3 -translate-y-1/2 text-[var(--text-2)]" aria-hidden>
+          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      </div>
+      <FieldError id={id} error={error} />
+    </div>
+  )
+}
+
+/** Native date picker with its label above */
+function DateField({
+  name,
+  label,
+  error,
+  ...rest
+}: { name: string; label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = `f-${name}`
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-[14px] text-[var(--text-2)]">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type="date"
+        required
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={clsx(boxClass(error), "[color-scheme:light] dark:[color-scheme:dark]")}
+        {...rest}
+      />
+      <FieldError id={id} error={error} />
+    </div>
+  )
+}
+
+/** Two big tappable options (a radio group styled as tiles) */
+function Choice<V extends string>({
+  name,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  name: string
+  label: string
+  value: V
+  onChange: (v: V) => void
+  options: Record<V, string>
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid gap-3 sm:grid-cols-2">
+      {(Object.keys(options) as V[]).map((v) => (
+        <label
+          key={v}
+          className={clsx(
+            "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 text-center text-[15px] transition-shadow md:text-[17px]",
+            "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
+            value === v
+              ? "shadow-[inset_0_0_0_2px_var(--action)]"
+              : "shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--text-2)]"
+          )}
+        >
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
+          {options[v]}
+        </label>
+      ))}
     </div>
   )
 }

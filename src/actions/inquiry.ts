@@ -3,7 +3,9 @@
 import { headers } from "next/headers"
 import { z } from "zod"
 
+import { getCatalog } from "@/lib/catalog"
 import { checkFormToken, clientIp, rateLimit } from "@/lib/security"
+import { CURRENT_CARRIERS } from "@/lib/current-carriers"
 
 export type InquiryState =
   | { status: "idle" }
@@ -50,10 +52,115 @@ const Schema = z
   })
   .refine((v) => v.preferredContact !== "email" || v.email !== "", { path: ["email"] })
 
+/* ── Plan inquiries: prepaid = contact + address; postpaid = + birth date + ID ── */
+
+const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"] as const
+const ID_TYPES = ["DRIVERS_LICENCE", "PROVINCIAL_PHOTO_ID", "PR_CARD", "CANADIAN_PASSPORT"] as const
+
+/** Today in Toronto, YYYY-MM-DD */
+function today() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+}
+const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)))
+const notExpired = isoDate.refine((s) => s >= today())
+const docNumber = z
+  .string()
+  .trim()
+  .max(30)
+  .transform((s) => s.toUpperCase().replace(/\s+/g, " "))
+  .refine((s) => /^[A-Z0-9][A-Z0-9 -]{3,29}$/.test(s))
+
+function luhnOk(d: string) {
+  let sum = 0
+  for (let i = 0; i < d.length; i++) {
+    let n = Number(d[d.length - 1 - i])
+    if (i % 2 === 1) {
+      n *= 2
+      if (n > 9) n -= 9
+    }
+    sum += n
+  }
+  return sum % 10 === 0
+}
+
+const AddressSchema = z.object({
+  email: z.string().trim().max(254).email(),
+  addressLine: z.string().trim().min(3).max(120),
+  addressUnit: z.string().trim().max(20),
+  city: z.string().trim().min(2).max(60),
+  province: z.enum(PROVINCES),
+  postalCode: z.string().trim().regex(/^[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d$/),
+})
+
+const PostpaidSchema = z.object({
+  birthDate: isoDate.refine((s) => s < today() && s > `${Number(today().slice(0, 4)) - 120}${today().slice(4)}`),
+  idOption: z.enum(["DOMESTIC", "FOREIGN"]),
+})
+
+const DomesticSchema = z.object({
+  idType: z.enum(ID_TYPES),
+  idNumber: docNumber,
+  idExpiry: notExpired,
+  cardNumber: z
+    .string()
+    .max(30)
+    .transform((s) => s.replace(/[\s-]/g, ""))
+    .refine((s) => /^\d{13,19}$/.test(s) && luhnOk(s)),
+  cardExpiry: z
+    .string()
+    .trim()
+    .regex(/^(0?[1-9]|1[0-2])\s*\/\s*(\d{2}|\d{4})$/)
+    .refine((s) => {
+      const [m, y] = s.split("/").map((x) => x.trim())
+      const year = y.length === 2 ? `20${y}` : y
+      return `${year}-${m.padStart(2, "0")}` >= today().slice(0, 7)
+    }),
+})
+
+const ForeignSchema = z.object({
+  passportNumber: docNumber,
+  passportExpiry: notExpired,
+  nationality: z.string().trim().min(2).max(56),
+  visaNumber: docNumber,
+  visaExpiry: notExpired,
+})
+
+const CARRIERS = CURRENT_CARRIERS
+const digitsOnly = (s: string) => s.replace(/[\s-]/g, "")
+
+/** One schema per choice, so errors point at the right field */
+const LINE_SCHEMAS = {
+  PHYSICAL: z.object({
+    lineOption: z.literal("NEW"),
+    simType: z.literal("PHYSICAL"),
+    iccid: z.string().max(30).transform(digitsOnly).refine((s) => s === "" || /^89\d{17,18}$/.test(s)),
+  }),
+  ESIM: z.object({
+    lineOption: z.literal("NEW"),
+    simType: z.literal("ESIM"),
+    eid: z.string().max(40).transform(digitsOnly).refine((s) => /^89\d{30}$/.test(s)),
+    imei: z.string().max(20).transform(digitsOnly).refine((s) => /^\d{15}$/.test(s) && luhnOk(s)),
+  }),
+  PORT: z.object({
+    lineOption: z.literal("PORT"),
+    portNumber: z.string().trim().max(30).transform((s) => s.replace(/[^\d+]/g, "")).refine((s) => /^\+?1?\d{10}$/.test(s)),
+    currentCarrier: z.string().trim().min(2).max(60),
+    accountNumber: z.string().trim().max(30).transform((s) => s.toUpperCase().replace(/\s+/g, "")).refine((s) => /^[A-Z0-9-]{4,30}$/.test(s)),
+  }),
+}
+
+/** Fields whose values are never sent back to the browser after an error */
+const NEVER_ECHO = new Set(["cardNumber", "accountNumber"])
+
 export async function submitInquiry(prev: InquiryState, form: FormData): Promise<InquiryState> {
   const result = await handle(form)
   if (result.status !== "error") return result
-  const keep = ["name", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent"]
+  const keep = [
+    "name", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
+    "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idNumber",
+    "idExpiry", "cardExpiry", "passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry",
+    "lineOption", "simType", "iccid", "eid", "imei", "portNumber", "carrierChoice", "carrierOther",
+  ].filter((k) => !NEVER_ECHO.has(k))
   const values = Object.fromEntries(
     keep.map((k) => [k, typeof form.get(k) === "string" ? String(form.get(k)).slice(0, 1000) : ""])
   )
@@ -102,6 +209,64 @@ async function handle(form: FormData): Promise<InquiryState> {
     }
   }
   const v = parsed.data
+
+  // What this plan needs, from the published catalog (not from the browser)
+  let billing: "PREPAID" | "POSTPAID" | null = null
+  if (v.planId && v.type !== "GENERAL") {
+    const catalog = await getCatalog()
+    const plan =
+      v.type === "MOBILE"
+        ? catalog.mobilePlans.find((p) => p.id === v.planId)
+        : catalog.internetPlans.find((p) => p.id === v.planId)
+    billing = plan?.billing ?? null
+  }
+  const field = (k: string) => (typeof form.get(k) === "string" ? String(form.get(k)) : "")
+  const bad = new Set<string>()
+  const check = <T extends z.ZodTypeAny>(schema: T, keys: string[]): z.infer<T> | null => {
+    const r = schema.safeParse(Object.fromEntries(keys.map((k) => [k, field(k)])))
+    if (r.success) return r.data
+    for (const i of r.error.issues) bad.add(String(i.path[0]))
+    return null
+  }
+  let extra: Record<string, string | null> = {}
+  if (billing) {
+    const a = check(AddressSchema, ["email", "addressLine", "addressUnit", "city", "province", "postalCode"])
+    if (a) extra = { ...extra, addressLine: a.addressLine, addressUnit: a.addressUnit || null, city: a.city, province: a.province }
+  }
+  if (billing && v.type === "MOBILE") {
+    // "Other" carrier: use the name they typed
+    const choice = field("carrierChoice")
+    const currentCarrier = choice === "OTHER" ? field("carrierOther") : (CARRIERS as readonly string[]).includes(choice) ? choice : ""
+    const lineOption = field("lineOption")
+    const raw: Record<string, string> =
+      lineOption === "PORT"
+        ? { lineOption, portNumber: field("portNumber"), currentCarrier, accountNumber: field("accountNumber") }
+        : field("simType") === "ESIM"
+          ? { lineOption, simType: "ESIM", eid: field("eid"), imei: field("imei") }
+          : { lineOption, simType: field("simType"), iccid: field("iccid") }
+    const schema = lineOption === "PORT" ? LINE_SCHEMAS.PORT : raw.simType === "ESIM" ? LINE_SCHEMAS.ESIM : LINE_SCHEMAS.PHYSICAL
+    const r = schema.safeParse(raw)
+    if (r.success) {
+      extra = { ...extra, ...r.data, ...("iccid" in r.data ? { iccid: r.data.iccid || null } : {}) }
+    } else {
+      for (const i of r.error.issues) {
+        const k = String(i.path[0])
+        bad.add(k === "currentCarrier" ? (choice === "OTHER" ? "carrierOther" : "carrierChoice") : k)
+      }
+    }
+  }
+  if (billing === "POSTPAID") {
+    const p = check(PostpaidSchema, ["birthDate", "idOption"])
+    if (p) extra = { ...extra, birthDate: p.birthDate, idOption: p.idOption }
+    if (p?.idOption === "DOMESTIC") {
+      const d = check(DomesticSchema, ["idType", "idNumber", "idExpiry", "cardNumber", "cardExpiry"])
+      if (d) extra = { ...extra, ...d }
+    } else if (p?.idOption === "FOREIGN") {
+      const f = check(ForeignSchema, ["passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry"])
+      if (f) extra = { ...extra, ...f }
+    }
+  }
+  if (bad.size > 0) return { status: "error", error: "fields", fields: [...bad] }
   // 5. Rate limit real submissions per IP (3 per 10 min, 10 per day) and overall
   if (
     !rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
@@ -135,6 +300,7 @@ async function handle(form: FormData): Promise<InquiryState> {
         bestTime: times[v.bestTime],
         message: message || null,
         consent: true,
+        ...extra,
         clientIp: ip,
         userAgent: (await headers()).get("user-agent")?.slice(0, 300) ?? null,
       }),

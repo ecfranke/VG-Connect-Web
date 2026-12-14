@@ -75,6 +75,12 @@ export function SelectionSummary({
                 <li key={f}>{f}</li>
               ))}
           </ul>
+          {plan.billing && (
+            <p className="mt-5 rounded-xl bg-[var(--bg-alt)] px-4 py-3 text-[14px] leading-[1.43]">
+              <span className="font-semibold">{d.form.billing[plan.billing]}</span>
+              <span className="text-[var(--text-2)]"> · {d.form.billingNeeds[plan.billing]}</span>
+            </p>
+          )}
         </div>
       ) : deal ? (
         <div className="mt-4">

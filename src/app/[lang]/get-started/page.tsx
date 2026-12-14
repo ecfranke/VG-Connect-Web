@@ -51,6 +51,7 @@ export default async function GetStartedPage(props: {
               type={type}
               planId={plan?.id}
               dealTitle={deal ? deal.titleEn : undefined}
+              billing={plan?.billing}
             />
           </div>
           <div className="order-1 md:order-2">

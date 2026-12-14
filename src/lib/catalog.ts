@@ -31,6 +31,8 @@ type PlanBase = {
   finePrintZh: string | null
   featured: boolean
   sortOrder: number
+  /** Prepaid plans need contact + address; postpaid also birth date + ID */
+  billing?: "PREPAID" | "POSTPAID"
 }
 
 export type MobilePlan = PlanBase & {
