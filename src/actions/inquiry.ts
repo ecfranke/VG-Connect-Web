@@ -64,8 +64,15 @@ const ID_TYPES = ["DRIVERS_LICENCE", "PROVINCIAL_PHOTO_ID", "PR_CARD", "CANADIAN
 function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
 }
-const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)))
-const notExpired = isoDate.refine((s) => s >= today())
+/** A real calendar date (rejects 2026-02-31) */
+function realDate(s: string) {
+  const [y, m, d] = s.split("-").map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
+}
+const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine(realDate)
+/** Not expired, and not absurdly far ahead (catches a mistyped year) */
+const notExpired = isoDate.refine((s) => s >= today() && s <= `${Number(today().slice(0, 4)) + 30}${today().slice(4)}`)
 const docNumber = z
   .string()
   .trim()
@@ -100,8 +107,12 @@ const PostpaidSchema = z.object({
   idOption: z.enum(["DOMESTIC", "FOREIGN"]),
 })
 
+/** IDs issued by a province: we also ask which one */
+const PROVINCIAL_IDS = new Set(["DRIVERS_LICENCE", "PROVINCIAL_PHOTO_ID"])
+
 const DomesticSchema = z.object({
   idType: z.enum(ID_TYPES),
+  idRegion: z.enum(PROVINCES).or(z.literal("")),
   idNumber: docNumber,
   idExpiry: notExpired,
   cardNumber: z
@@ -163,7 +174,7 @@ export async function submitInquiry(prev: InquiryState, form: FormData): Promise
   if (result.status !== "error") return result
   const keep = [
     "name", "customerType", "companyName", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
-    "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idNumber",
+    "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idRegion", "idNumber",
     "idExpiry", "cardExpiry", "passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry",
     "lineOption", "simType", "iccid", "eid", "imei", "portNumber", "carrierChoice", "carrierOther",
   ].filter((k) => !NEVER_ECHO.has(k))
@@ -268,8 +279,9 @@ async function handle(form: FormData): Promise<InquiryState> {
     const p = check(PostpaidSchema, ["birthDate", "idOption"])
     if (p) extra = { ...extra, birthDate: p.birthDate, idOption: p.idOption }
     if (p?.idOption === "DOMESTIC") {
-      const d = check(DomesticSchema, ["idType", "idNumber", "idExpiry", "cardNumber", "cardExpiry"])
-      if (d) extra = { ...extra, ...d }
+      const d = check(DomesticSchema, ["idType", "idRegion", "idNumber", "idExpiry", "cardNumber", "cardExpiry"])
+      if (d && PROVINCIAL_IDS.has(d.idType) && !d.idRegion) bad.add("idRegion")
+      else if (d) extra = { ...extra, ...d, idRegion: PROVINCIAL_IDS.has(d.idType) ? d.idRegion : null }
     } else if (p?.idOption === "FOREIGN") {
       const f = check(ForeignSchema, ["passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry"])
       if (f) extra = { ...extra, ...f }

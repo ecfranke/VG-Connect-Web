@@ -47,6 +47,8 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
   const [contact, setContact] = useState<"phone" | "text" | "email">("phone")
   const [customerType, setCustomerType] = useState<"PERSONAL" | "BUSINESS">("PERSONAL")
   const [idOption, setIdOption] = useState<"DOMESTIC" | "FOREIGN">("DOMESTIC")
+  const [idType, setIdType] = useState("DRIVERS_LICENCE")
+  const provincialId = idType === "DRIVERS_LICENCE" || idType === "PROVINCIAL_PHOTO_ID"
   const [lineOption, setLineOption] = useState<"NEW" | "PORT">("NEW")
   const [simType, setSimType] = useState<"PHYSICAL" | "ESIM">("PHYSICAL")
   const [carrier, setCarrier] = useState("")
@@ -63,6 +65,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
     if (c === "phone" || c === "text" || c === "email") setContact(c)
     if (values.customerType === "PERSONAL" || values.customerType === "BUSINESS") setCustomerType(values.customerType)
     if (values.idOption === "DOMESTIC" || values.idOption === "FOREIGN") setIdOption(values.idOption)
+    if (values.idType) setIdType(values.idType)
     if (values.lineOption === "NEW" || values.lineOption === "PORT") setLineOption(values.lineOption)
     if (values.simType === "PHYSICAL" || values.simType === "ESIM") setSimType(values.simType)
     if (values.carrierChoice) setCarrier(values.carrierChoice)
@@ -91,6 +94,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
       cardNumber: e.cardNumber,
       cardExpiry: e.cardExpiry,
       nationality: e.nationality,
+      idRegion: e.idRegion,
       iccid: e.iccid,
       eid: e.eid,
       imei: e.imei,
@@ -259,7 +263,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             <Field name="addressUnit" defaultValue={values.addressUnit} label={`${t.addressUnit} (${t.optional})`} autoComplete="address-line2" maxLength={20} />
             <Field name="city" defaultValue={values.city} label={t.city} autoComplete="address-level2" required maxLength={60} error={err("city")} />
           </div>
-          <div className="grid items-end gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             <Select
               name="province"
               label={t.province}
@@ -343,14 +347,14 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
                 maxLength={20}
                 error={err("portNumber")}
               />
-              <div className="grid items-end gap-3 sm:grid-cols-2">
+              <div className="grid items-start gap-3 sm:grid-cols-2">
                 <Select
                   name="carrierChoice"
                   label={t.currentCarrier}
                   value={carrier}
                   onChange={(e) => setCarrier(e.target.value)}
                   options={[
-                    { value: "", label: "—" },
+                    { value: "", label: t.choose },
                     ...CURRENT_CARRIERS.map((c) => ({ value: c, label: c })),
                     { value: "OTHER", label: t.otherCarrier },
                   ]}
@@ -380,7 +384,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
         <fieldset className="grid gap-3">
           <legend className="type-eyebrow mb-2">{t.sectionId}</legend>
           <p className="mb-2 text-[14px] text-[var(--text-2)]">{t.idIntro}</p>
-          <DateField name="birthDate" label={t.birthDate} defaultValue={values.birthDate} autoComplete="bday" max={todayIso()} error={err("birthDate")} />
+          <DateField name="birthDate" label={t.birthDate} defaultValue={values.birthDate} range="past" locale={locale} t={{ pickDate: t.pickDate, year: t.year, month: t.month, day: t.day }} error={err("birthDate")} />
 
           <div role="radiogroup" aria-label={t.sectionId} className="mt-3 grid gap-3 sm:grid-cols-2">
             {(["DOMESTIC", "FOREIGN"] as const).map((value) => (
@@ -412,18 +416,31 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
 
           {idOption === "DOMESTIC" ? (
             <div className="mt-3 grid gap-3">
-              <Select
-                name="idType"
-                label={t.idType}
-                defaultValue={values.idType || "DRIVERS_LICENCE"}
-                options={Object.entries(t.idTypes).map(([value, label]) => ({ value, label }))}
-                error={err("idType")}
-              />
-              <div className="grid items-end gap-3 sm:grid-cols-2">
-                <Field name="idNumber" defaultValue={values.idNumber} label={t.idNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("idNumber")} />
-                <DateField name="idExpiry" label={t.idExpiry} defaultValue={values.idExpiry} min={todayIso()} error={err("idExpiry")} />
+              <div className={clsx("grid items-start gap-3", provincialId && "sm:grid-cols-2")}>
+                <Select
+                  name="idType"
+                  label={t.idType}
+                  value={idType}
+                  onChange={(e) => setIdType(e.target.value)}
+                  options={Object.entries(t.idTypes).map(([value, label]) => ({ value, label }))}
+                  error={err("idType")}
+                />
+                {provincialId && (
+                  <Select
+                    name="idRegion"
+                    label={t.idRegion}
+                    defaultValue={values.idRegion || ""}
+                    autoComplete="off"
+                    options={[{ value: "", label: t.choose }, ...Object.entries(t.provinces).map(([value, label]) => ({ value, label }))]}
+                    error={err("idRegion")}
+                  />
+                )}
               </div>
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div className="grid items-start gap-3 sm:grid-cols-2">
+                <Field name="idNumber" defaultValue={values.idNumber} label={t.idNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("idNumber")} />
+                <DateField name="idExpiry" label={t.idExpiry} defaultValue={values.idExpiry} range="future" locale={locale} t={{ pickDate: t.pickDate, year: t.year, month: t.month, day: t.day }} error={err("idExpiry")} />
+              </div>
+              <div className="grid items-start gap-3 sm:grid-cols-2">
                 <Field
                   name="cardNumber"
                   label={t.cardNumber}
@@ -448,14 +465,14 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             </div>
           ) : (
             <div className="mt-3 grid gap-3">
-              <div className="grid items-end gap-3 sm:grid-cols-2">
+              <div className="grid items-start gap-3 sm:grid-cols-2">
                 <Field name="passportNumber" defaultValue={values.passportNumber} label={t.passportNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("passportNumber")} />
-                <DateField name="passportExpiry" label={t.passportExpiry} defaultValue={values.passportExpiry} min={todayIso()} error={err("passportExpiry")} />
+                <DateField name="passportExpiry" label={t.passportExpiry} defaultValue={values.passportExpiry} range="future" locale={locale} t={{ pickDate: t.pickDate, year: t.year, month: t.month, day: t.day }} error={err("passportExpiry")} />
               </div>
               <Field name="nationality" defaultValue={values.nationality} label={t.nationality} autoComplete="country-name" required maxLength={56} error={err("nationality")} />
-              <div className="grid items-end gap-3 sm:grid-cols-2">
+              <div className="grid items-start gap-3 sm:grid-cols-2">
                 <Field name="visaNumber" defaultValue={values.visaNumber} label={t.visaNumber} autoComplete="off" spellCheck={false} required maxLength={30} className="uppercase" error={err("visaNumber")} />
-                <DateField name="visaExpiry" label={t.visaExpiry} defaultValue={values.visaExpiry} min={todayIso()} error={err("visaExpiry")} />
+                <DateField name="visaExpiry" label={t.visaExpiry} defaultValue={values.visaExpiry} range="future" locale={locale} t={{ pickDate: t.pickDate, year: t.year, month: t.month, day: t.day }} error={err("visaExpiry")} />
               </div>
             </div>
           )}
@@ -503,42 +520,26 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
           ))}
         </div>
 
-        <div className="grid gap-2">
-          <label htmlFor="bestTime" className="text-[14px] text-[var(--text-2)]">
-            {t.bestTime}
-          </label>
-          <div className="relative">
-            <select
-              id="bestTime"
-              name="bestTime"
-              defaultValue={values.bestTime || "any"}
-              className="h-14 w-full appearance-none rounded-xl bg-[var(--tile)] px-4 text-[17px] shadow-[inset_0_0_0_1px_var(--border)] focus:shadow-[inset_0_0_0_2px_var(--action)] focus:outline-none"
-            >
-              {(Object.keys(t.times) as (keyof typeof t.times)[]).map((k) => (
-                <option key={k} value={k}>
-                  {t.times[k]}
-                </option>
-              ))}
-            </select>
-            <svg viewBox="0 0 10 6" className="pointer-events-none absolute end-4 top-1/2 size-3 -translate-y-1/2 text-[var(--text-2)]" aria-hidden>
-              <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </div>
-        </div>
+        <Select
+          name="bestTime"
+          label={t.bestTime}
+          defaultValue={values.bestTime || "any"}
+          options={(Object.keys(t.times) as (keyof typeof t.times)[]).map((k) => ({ value: k, label: t.times[k] }))}
+        />
 
-        <div className="grid gap-2">
-          <label htmlFor="message" className="text-[14px] text-[var(--text-2)]">
-            {t.message} ({t.optional})
-          </label>
+        <div className="relative">
           <textarea
-            id="message"
+            id="f-message"
             name="message"
             rows={4}
             maxLength={1000}
             defaultValue={values.message}
             placeholder={t.messagePlaceholder}
-            className="w-full resize-y rounded-xl bg-[var(--tile)] px-4 py-3.5 text-[17px] shadow-[inset_0_0_0_1px_var(--border)] placeholder:text-[var(--text-2)] focus:shadow-[inset_0_0_0_2px_var(--action)] focus:outline-none"
+            className="block w-full resize-y rounded-xl bg-[var(--tile)] px-4 pb-3.5 pt-7 text-[17px] shadow-[inset_0_0_0_1px_var(--border)] placeholder:text-[var(--text-2)] focus:shadow-[inset_0_0_0_2px_var(--action)] focus:outline-none"
           />
+          <InsetLabel htmlFor="f-message">
+            {t.message} ({t.optional})
+          </InsetLabel>
         </div>
 
         <div className="grid gap-1.5">
@@ -667,7 +668,16 @@ const boxClass = (error?: string) =>
       : "shadow-[inset_0_0_0_1px_var(--border)] focus:shadow-[inset_0_0_0_2px_var(--action)]"
   )
 
-/** Select with its label above (a floating label can't sit inside a select) */
+/** Small label pinned inside the box, where Field's label sits once filled */
+function InsetLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="pointer-events-none absolute start-4 top-[15px] -translate-y-1/2 text-[12px] text-[var(--text-2)]">
+      {children}
+    </label>
+  )
+}
+
+/** Select, styled like Field: same height, label inside */
 function Select({
   name,
   label,
@@ -683,24 +693,22 @@ function Select({
   const id = `f-${name}`
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-[14px] text-[var(--text-2)]">
-        {label}
-      </label>
       <div className="relative">
         <select
           id={id}
           name={name}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={clsx(boxClass(error), "appearance-none pe-10")}
+          className={clsx(boxClass(error), "appearance-none pb-1.5 pe-10 pt-6")}
           {...rest}
         >
           {options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <option key={o.value} value={o.value} disabled={o.value === "" ? true : undefined}>
               {o.label}
             </option>
           ))}
         </select>
+        <InsetLabel htmlFor={id}>{label}</InsetLabel>
         <svg viewBox="0 0 10 6" className="pointer-events-none absolute end-4 top-1/2 size-3 -translate-y-1/2 text-[var(--text-2)]" aria-hidden>
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
@@ -710,29 +718,135 @@ function Select({
   )
 }
 
-/** Native date picker with its label above */
+/** Keep digits only and lay them out as YYYY-MM-DD (at most 8 digits) */
+function formatDate(raw: string, prev: string) {
+  let digits = raw.replace(/\D/g, "").slice(0, 8)
+  // Backspace over a dash: the dash comes back on reformat, so drop a digit instead
+  if (raw.length < prev.length && digits === prev.replace(/\D/g, "")) digits = digits.slice(0, -1)
+  if (digits.length > 6) return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`
+  if (digits.length > 4) return `${digits.slice(0, 4)}-${digits.slice(4)}`
+  return digits
+}
+
+const pad = (n: number) => String(n).padStart(2, "0")
+const daysIn = (y: number, m: number) => new Date(y || 2000, m, 0).getDate()
+
+/**
+ * Date you can type (YYYY-MM-DD, digits only) or pick from year / month / day
+ * lists. Looks the same on every system, unlike the browser's date input.
+ * "past" lists the last 100 years (birthdays); "future" the next 15 (expiry dates).
+ */
 function DateField({
   name,
   label,
   error,
-  ...rest
-}: { name: string; label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  defaultValue,
+  range,
+  locale,
+  t,
+}: {
+  name: string
+  label: string
+  error?: string
+  defaultValue?: string
+  range: "past" | "future"
+  locale: Locale
+  t: { pickDate: string; year: string; month: string; day: string }
+}) {
   const id = `f-${name}`
+  const [value, setValue] = useState(defaultValue ?? "")
+  const [open, setOpen] = useState(false)
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const [pick, setPick] = useState({ y: "", m: "", d: "" })
+
+  const thisYear = new Date().getFullYear()
+  const years = Array.from({ length: range === "past" ? 101 : 16 }, (_, i) => (range === "past" ? thisYear - i : thisYear + i))
+  const monthName = new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-CA", { month: locale === "zh" ? "long" : "short" })
+  const days = daysIn(Number(pick.y), Number(pick.m) || 1)
+
+  const choose = (part: "y" | "m" | "d", v: string) => {
+    const next = { ...pick, [part]: v }
+    // Switching to a shorter month: move the day back into range
+    if (next.d && next.m && Number(next.d) > daysIn(Number(next.y), Number(next.m))) next.d = pad(daysIn(Number(next.y), Number(next.m)))
+    setPick(next)
+    if (next.y && next.m && next.d) setValue(`${next.y}-${next.m}-${next.d}`)
+  }
+  const toggle = () => {
+    if (!open) setPick(m ? { y: m[1], m: m[2], d: m[3] } : { y: "", m: "", d: "" })
+    setOpen(!open)
+  }
+
+  const part = (key: "y" | "m" | "d", partLabel: string, options: { value: string; label: string }[]) => (
+    <div className="relative">
+      <select
+        id={`${id}-${key}`}
+        value={pick[key]}
+        onChange={(e) => choose(key, e.target.value)}
+        className={clsx(boxClass(), "appearance-none pb-1.5 pe-8 pt-6")}
+      >
+        <option value="" disabled>
+          —
+        </option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <InsetLabel htmlFor={`${id}-${key}`}>{partLabel}</InsetLabel>
+      <svg viewBox="0 0 10 6" className="pointer-events-none absolute end-3.5 top-1/2 size-3 -translate-y-1/2 text-[var(--text-2)]" aria-hidden>
+        <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </div>
+  )
+
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-[14px] text-[var(--text-2)]">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type="date"
-        required
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={clsx(boxClass(error), "[color-scheme:light] dark:[color-scheme:dark]")}
-        {...rest}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          value={value}
+          onChange={(e) => setValue(formatDate(e.target.value, value))}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="YYYY-MM-DD"
+          maxLength={10}
+          required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={clsx(boxClass(error), "pb-1.5 pe-14 pt-6 tabular-nums placeholder:text-[var(--text-2)]")}
+        />
+        <InsetLabel htmlFor={id}>{label}</InsetLabel>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={`${id}-pick`}
+          aria-label={`${t.pickDate}: ${label}`}
+          className={clsx(
+            "absolute end-1.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg transition-colors",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]",
+            open ? "text-[var(--action)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
+          )}
+        >
+          <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
+            <rect x="3" y="4.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M3 8.5h14M7 2.75v3.5M13 2.75v3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      {open && (
+        <div id={`${id}-pick`} role="group" aria-label={`${t.pickDate}: ${label}`} className="grid grid-cols-[1.25fr_1fr_1fr] gap-2">
+          {part("y", t.year, years.map((y) => ({ value: String(y), label: String(y) })))}
+          {part(
+            "m",
+            t.month,
+            Array.from({ length: 12 }, (_, i) => ({ value: pad(i + 1), label: monthName.format(new Date(2000, i, 1)) }))
+          )}
+          {part("d", t.day, Array.from({ length: days }, (_, i) => ({ value: pad(i + 1), label: String(i + 1) })))}
+        </div>
+      )}
       <FieldError id={id} error={error} />
     </div>
   )
