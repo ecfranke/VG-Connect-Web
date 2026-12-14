@@ -55,6 +55,11 @@ export type Promotion = {
   titleZh: string | null
   subtitleEn: string | null
   subtitleZh: string | null
+  /** Big text in the lower half of the tile ("$20 off"); optional */
+  highlightEn?: string | null
+  highlightZh?: string | null
+  highlightNoteEn?: string | null
+  highlightNoteZh?: string | null
   bodyEn: string | null
   bodyZh: string | null
   category: "mobile" | "internet" | "bundle"
@@ -158,4 +163,19 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
 
 export function carrierMap(carriers: Carrier[]) {
   return new Map(carriers.map((c) => [c.id, c]))
+}
+
+/* ── Ordering ──────────────────────────────────────────────────────────────
+ * The owner controls order with each item's 排序号 / sort order in the admin:
+ * smaller numbers first. Ties fall back to price (mobile) or speed (internet).
+ * Used everywhere plans are listed, so the home page and the plan pages agree.
+ */
+const price = (p: { price: number; promoPrice: number | null }) => p.promoPrice ?? p.price
+
+export function byMobileOrder(a: MobilePlan, b: MobilePlan) {
+  return a.sortOrder - b.sortOrder || price(a) - price(b)
+}
+
+export function byInternetOrder(a: InternetPlan, b: InternetPlan) {
+  return a.sortOrder - b.sortOrder || b.downloadMbps - a.downloadMbps || price(a) - price(b)
 }

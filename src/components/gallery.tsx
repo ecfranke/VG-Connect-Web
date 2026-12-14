@@ -52,7 +52,7 @@ export function Gallery({
   }
 
   const paddle = clsx(
-    "grid size-9 place-items-center rounded-full transition-opacity disabled:cursor-default disabled:opacity-40",
+    "grid size-11 place-items-center rounded-full transition-opacity disabled:cursor-default disabled:opacity-40",
     tone === "dark"
       ? "bg-[#333336] text-[#f5f5f7] hover:bg-[#424245]"
       : "bg-[#e8e8ed] text-[#1d1d1f] hover:bg-[#dcdce1] dark:bg-[#333336] dark:text-[#f5f5f7]"
@@ -63,14 +63,15 @@ export function Gallery({
       <ul ref={ref} aria-label={label} className="gallery">
         {children}
       </ul>
-      <div className="mx-auto flex max-w-[980px] justify-end gap-3.5 px-[22px]">
+      {/* Phones swipe the row; the paddles are for mouse users (44px targets) */}
+      <div className="mx-auto hidden max-w-[980px] justify-end gap-3.5 px-[22px] md:flex">
         <button type="button" className={paddle} onClick={() => scrollBy(-1)} disabled={atStart} aria-label={previous}>
-          <svg viewBox="0 0 36 36" className="size-9" aria-hidden>
+          <svg viewBox="0 0 36 36" className="size-11" aria-hidden>
             <path d="M21 12 15 18l6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
         <button type="button" className={paddle} onClick={() => scrollBy(1)} disabled={atEnd} aria-label={next}>
-          <svg viewBox="0 0 36 36" className="size-9" aria-hidden>
+          <svg viewBox="0 0 36 36" className="size-11" aria-hidden>
             <path d="m15 12 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>

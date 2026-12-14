@@ -73,20 +73,69 @@ function Badge({ text, tone }: { text: string; tone: Tone }) {
   )
 }
 
-function Features({ items }: { items: string[] }) {
-  if (!items.length) return null
+function Feature({ text, className }: { text: string; className?: string }) {
   return (
-    <ul className="grid gap-2 border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43]">
-      {items.slice(0, 4).map((f) => (
-        <li key={f} className="flex gap-2.5">
-          <svg viewBox="0 0 16 16" className="mt-[3px] size-3.5 shrink-0 text-[var(--success)]" aria-hidden>
-            <path d="M3 8.5 6.4 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span>{f}</span>
-        </li>
-      ))}
-    </ul>
+    <li className={clsx("flex gap-2.5", className)}>
+      <svg viewBox="0 0 16 16" className="mt-[3px] size-3.5 shrink-0 text-[var(--success)]" aria-hidden>
+        <path d="M3 8.5 6.4 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span>{text}</span>
+    </li>
   )
+}
+
+/**
+ * Selling points. Phones show the first one and fold the rest into a native
+ * <details> ("2 more"), which keeps a long plan list short and works without
+ * JavaScript. From md up every point is listed.
+ */
+function Features({ items, more }: { items: string[]; more: (n: number) => string }) {
+  if (!items.length) return null
+  const [first, ...rest] = items.slice(0, 4)
+  return (
+    <div className="border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43]">
+      <ul className="grid gap-2">
+        <Feature text={first} />
+        {rest.map((f) => (
+          <Feature key={f} text={f} className="max-md:hidden" />
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <details className="group md:hidden">
+          <summary className="mt-2 flex min-h-11 cursor-pointer list-none items-center gap-1 text-[var(--link)] [&::-webkit-details-marker]:hidden">
+            {more(rest.length)}
+            <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" aria-hidden>
+              <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+          <ul className="grid gap-2 pb-1">
+            {rest.map((f) => (
+              <Feature key={f} text={f} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The carrier is already shown above the title, so drop it from the start of
+ * the plan name: "Bell 5G+ Ultimate" under "● Bell" reads "5G+ Ultimate".
+ * Display only — the stored name is unchanged.
+ */
+function withoutCarrier(title: string, carrier: Carrier | undefined) {
+  if (!carrier) return title
+  const names = [carrier.name, carrier.nameZh, carrier.name.split(" ")[0]]
+    .filter((n): n is string => !!n && n.length >= 3)
+    .sort((a, b) => b.length - a.length)
+  for (const n of names) {
+    if (title.toLowerCase().startsWith(n.toLowerCase())) {
+      const rest = title.slice(n.length).replace(/^[\s\-–—·:：]+/, "")
+      if (rest.length >= 2) return rest
+    }
+  }
+  return title
 }
 
 export function MobilePlanCard({
@@ -103,7 +152,7 @@ export function MobilePlanCard({
   className?: string
 }) {
   const badge = pick(plan.badgeEn, plan.badgeZh, locale)
-  const title = pick(plan.titleEn, plan.titleZh, locale)
+  const title = withoutCarrier(pick(plan.titleEn, plan.titleZh, locale), carrier)
   return (
     <article
       aria-labelledby={`p-${plan.id}`}
@@ -133,7 +182,7 @@ export function MobilePlanCard({
 
       <Price {...plan} locale={locale} d={d} />
 
-      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} />
+      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} more={d.plans.moreFeatures} />
 
       <div className="mt-auto pt-2">
         <Link
@@ -166,7 +215,7 @@ export function InternetPlanCard({
   const down = speed(plan.downloadMbps)
   const up = speed(plan.uploadMbps)
   const badge = pick(plan.badgeEn, plan.badgeZh, locale)
-  const title = pick(plan.titleEn, plan.titleZh, locale)
+  const title = withoutCarrier(pick(plan.titleEn, plan.titleZh, locale), carrier)
   return (
     <article
       aria-labelledby={`i-${plan.id}`}
@@ -201,7 +250,7 @@ export function InternetPlanCard({
 
       <Price {...plan} locale={locale} d={d} />
 
-      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} />
+      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} more={d.plans.moreFeatures} />
 
       <div className="mt-auto pt-2">
         <Link

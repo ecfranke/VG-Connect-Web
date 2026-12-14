@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Locale } from "@/lib/i18n"
 import type { Metadata } from "next"
 
-import { carrierMap, getCatalog } from "@/lib/catalog"
+import { byMobileOrder, carrierMap, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { pick } from "@/lib/i18n"
 
@@ -36,7 +36,7 @@ export default async function MobilePage(props: {
   const plans = catalog.mobilePlans
     .filter((p) => !carrier || p.carrierId === carrier.id)
     .filter((p) => !type || p.paymentOption === type.toUpperCase())
-    .sort((a, b) => (a.promoPrice ?? a.price) - (b.promoPrice ?? b.price))
+    .sort(byMobileOrder)
 
   const href = (next: { carrier?: string; type?: string }) => {
     const params = new URLSearchParams()

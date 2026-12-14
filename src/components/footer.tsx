@@ -52,7 +52,13 @@ export function Footer({
     <footer className="bg-[var(--bg-alt)] text-[12px] leading-[1.34] text-[var(--text-2)]">
       <div className="mx-auto max-w-[980px] px-[22px] pb-5 pt-4">
         <div className="border-b border-[var(--border)] pb-4 pt-2">
-          <p>{d.plans.disclaimer}</p>
+          {/* The owner's own footer text often already states the currency/tax
+              rule — don't print that sentence twice. */}
+          <p>
+            {disclaimer && /加元|加币|CAD|Canadian dollar/i.test(disclaimer)
+              ? d.plans.disclaimerOffers
+              : `${d.plans.disclaimerPrices} ${d.plans.disclaimerOffers}`}
+          </p>
           {disclaimer && <p className="mt-2.5">{disclaimer}</p>}
         </div>
 
@@ -93,13 +99,16 @@ export function Footer({
           <p>
             © {new Date().getFullYear()} {brand}. {d.footer.rights} {d.footer.parent}
           </p>
-          <p className="flex gap-4">
+          <p className="flex gap-2">
+            <span>{d.footer.region}</span>
+            <span aria-hidden>·</span>
             <Link
               href={locale === "zh" ? "/en" : "/zh"}
               hrefLang={locale === "zh" ? "en" : "zh"}
-              className="hover:underline"
+              lang={locale === "zh" ? "en" : "zh"}
+              className="text-[var(--link)] hover:underline"
             >
-              {locale === "zh" ? "Canada (English)" : "加拿大（中文）"}
+              {d.footer.switchTo}
             </Link>
           </p>
         </div>

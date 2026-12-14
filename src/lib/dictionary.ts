@@ -108,6 +108,9 @@ const en = {
     },
     disclaimer:
       "Prices are in Canadian dollars, exclude taxes and may change. Offers are set by each carrier and may require AutoPay, a credit check, or a term agreement.",
+    disclaimerPrices: "Prices are in Canadian dollars, exclude taxes and may change.",
+    disclaimerOffers: "Offers are set by each carrier and may require AutoPay, a credit check, or a term agreement.",
+    moreFeatures: (n: number) => `${n} more`,
   },
   deals: {
     title: "Deals",
@@ -190,6 +193,8 @@ const en = {
     company: "Company",
     privacy: "Privacy",
     rights: "All rights reserved.",
+    region: "Canada (English)",
+    switchTo: "中文",
     parent: "A V.G. Global company.",
     staff: "Staff",
   },
@@ -308,6 +313,9 @@ const zh: Dictionary = {
     },
     disclaimer:
       "价格以加元计，不含税，可能随时调整。优惠由各运营商制定，可能需要自动扣款、信用审核或签订合约。",
+    disclaimerPrices: "价格以加元计，不含税，可能随时调整。",
+    disclaimerOffers: "优惠由各运营商制定，可能需要自动扣款、信用审核或签订合约。",
+    moreFeatures: (n: number) => `另外 ${n} 项`,
   },
   deals: {
     title: "优惠",
@@ -389,6 +397,8 @@ const zh: Dictionary = {
     company: "关于",
     privacy: "隐私",
     rights: "保留所有权利。",
+    region: "加拿大（中文）",
+    switchTo: "English",
     parent: "V.G. Global 旗下品牌。",
     staff: "员工入口",
   },

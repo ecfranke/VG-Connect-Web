@@ -30,7 +30,7 @@ export default async function DealsPage(props: { params: Promise<{ lang: string 
           {catalog.ok ? d.deals.none : d.plans.unavailable}
         </p>
       ) : (
-        <div className="grid gap-3 px-3 pb-3 md:grid-cols-2">
+        <div className="mx-auto grid max-w-[980px] gap-3 px-[22px] pb-16 md:grid-cols-2">
           {deals.map((deal, i) => {
             const full = deals.length % 2 === 1 && i === 0
             return (

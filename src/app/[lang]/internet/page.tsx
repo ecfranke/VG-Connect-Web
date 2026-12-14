@@ -4,7 +4,7 @@ import type { InternetPlan } from "@/lib/catalog"
 import type { Locale } from "@/lib/i18n"
 import type { Metadata } from "next"
 
-import { carrierMap, getCatalog } from "@/lib/catalog"
+import { byInternetOrder, carrierMap, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { pick } from "@/lib/i18n"
 
@@ -37,7 +37,7 @@ export default async function InternetPage(props: {
   const plans = catalog.internetPlans
     .filter((p) => !carrier || p.carrierId === carrier.id)
     .filter((p) => !tech || p.technology === tech)
-    .sort((a, b) => b.downloadMbps - a.downloadMbps || (a.promoPrice ?? a.price) - (b.promoPrice ?? b.price))
+    .sort(byInternetOrder)
 
   const href = (next: { carrier?: string; tech?: string }) => {
     const params = new URLSearchParams()

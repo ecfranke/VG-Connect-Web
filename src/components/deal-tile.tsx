@@ -10,7 +10,11 @@ import { pick } from "@/lib/i18n"
 
 import { Dot } from "./dot"
 
-/** Apple home-page style promo tile: centred headline, subhead, two actions. */
+/**
+ * Apple home-page style promo tile: centred headline, subhead, two actions,
+ * and — when the deal has one — a big highlight ("$20 off") filling the lower
+ * half. Without a highlight the tile is only as tall as its content.
+ */
 export function DealTile({
   deal,
   carrier,
@@ -28,12 +32,17 @@ export function DealTile({
   const cta = pick(deal.ctaLabelEn, deal.ctaLabelZh, locale) || d.deals.cta
   const body = pick(deal.bodyEn, deal.bodyZh, locale)
   const listHref = deal.category === "internet" ? `/${locale}/internet` : `/${locale}/mobile`
+  const highlight = pick(deal.highlightEn ?? null, deal.highlightZh ?? null, locale)
+  const highlightNote = pick(deal.highlightNoteEn ?? null, deal.highlightNoteZh ?? null, locale)
 
   return (
     <article
       className={clsx(
-        "flex flex-col items-center justify-start px-6 pb-12 pt-12 text-center md:pt-14",
-        size === "full" ? "min-h-[440px] md:min-h-[500px]" : "min-h-[400px] md:min-h-[480px]",
+        "flex h-full flex-col items-center overflow-hidden rounded-[18px] px-6 pb-10 pt-12 text-center md:pt-14",
+        // Without a big highlight, centre the content when the grid stretches
+        // this tile to match a taller neighbour
+        highlight ? "justify-start" : "justify-center",
+        highlight && (size === "full" ? "md:min-h-[460px]" : "md:min-h-[440px]"),
         deal.theme === "dark" && "bg-black dark:bg-[#161617] text-[#f5f5f7] [--link:#2997ff] [--text-2:#a1a1a6]",
         deal.theme === "accent" && "bg-[#0071e3] text-white [--text-2:rgba(255,255,255,0.86)]",
         deal.theme === "light" && "bg-[var(--bg-alt)]"
@@ -45,7 +54,7 @@ export function DealTile({
           {pick(carrier.name, carrier.nameZh, locale)}
         </p>
       )}
-      <h3 className={clsx("max-w-[18ch] text-balance", size === "full" ? "type-headline" : "type-title !text-[32px] md:!text-[40px]")}>
+      <h3 className={clsx("headline-keep max-w-[18ch] text-balance", size === "full" ? "type-headline" : "type-title !text-[32px] md:!text-[40px]")}>
         {pick(deal.titleEn, deal.titleZh, locale)}
       </h3>
       {deal.subtitleEn && (
@@ -67,8 +76,16 @@ export function DealTile({
           {d.plans.details}
         </Link>
       </div>
+      {highlight && (
+        <div className="my-auto py-10">
+          <p className="headline-keep text-[clamp(40px,12vw,56px)] font-semibold leading-[1.05] tracking-[-0.03em] tabular-nums md:text-[72px]">
+            {highlight}
+          </p>
+          {highlightNote && <p className="mt-2 text-[17px] text-[var(--text-2)]">{highlightNote}</p>}
+        </div>
+      )}
       {(body || deal.endsAt) && (
-        <p className="mt-auto max-w-[46ch] pt-10 text-[12px] leading-[1.34] text-[var(--text-2)]">
+        <p className="mt-auto max-w-[46ch] pt-8 text-[12px] leading-[1.34] text-[var(--text-2)]">
           {deal.endsAt && <span>{d.deals.ends(date(deal.endsAt, locale))}. </span>}
           {body}
         </p>

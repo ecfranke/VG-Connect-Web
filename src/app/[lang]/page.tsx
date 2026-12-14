@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import type { Locale } from "@/lib/i18n"
 
-import { carrierMap, getCatalog } from "@/lib/catalog"
+import { byInternetOrder, byMobileOrder, carrierMap, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { telHref } from "@/lib/format"
 import { pick } from "@/lib/i18n"
@@ -20,12 +20,14 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
   const base = `/${locale}`
 
   const featuredMobile = (() => {
-    const f = catalog.mobilePlans.filter((p) => p.featured)
-    return (f.length >= 3 ? f : catalog.mobilePlans).slice(0, 8)
+    const all = [...catalog.mobilePlans].sort(byMobileOrder)
+    const f = all.filter((p) => p.featured)
+    return (f.length >= 3 ? f : all).slice(0, 8)
   })()
   const featuredInternet = (() => {
-    const f = catalog.internetPlans.filter((p) => p.featured)
-    return (f.length >= 2 ? f : catalog.internetPlans).slice(0, 6)
+    const all = [...catalog.internetPlans].sort(byInternetOrder)
+    const f = all.filter((p) => p.featured)
+    return (f.length >= 2 ? f : all).slice(0, 6)
   })()
   const deals = (() => {
     const f = catalog.promotions.filter((p) => p.featured)
@@ -142,7 +144,7 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
               {d.home.dealsLink}
             </Link>
           </div>
-          <div className="grid gap-3 px-3 md:grid-cols-2">
+          <div className="mx-auto grid max-w-[980px] gap-3 px-[22px] md:grid-cols-2">
             {deals.map((deal, i) => (
               <div
                 key={deal.id}

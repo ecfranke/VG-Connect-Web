@@ -331,3 +331,11 @@ body {
     }
   }
 }
+
+/* CJK headlines: break at spaces and punctuation, never in the middle of a
+   word ("家庭网络 + 手 / 机" → "家庭网络 + / 手机"). overflow-wrap is the safety
+   net for a very long run with no break opportunity. */
+.headline-keep:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

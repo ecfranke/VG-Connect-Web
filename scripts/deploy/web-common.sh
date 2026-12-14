@@ -41,6 +41,18 @@ check_web_exposure() {
     127.0.0.1 | localhost | ::1) ;;
     *) warn "HOST=$APP_HOST：前台监听在对外地址，访客可能绕过宝塔直接连 $APP_PORT 端口。除非确实需要，请改回 HOST=127.0.0.1" ;;
   esac
+  # Same server: the admin pings this site after every save
+  local admin_env=/opt/vg-connect/admin/shared/.env pub
+  if [[ -f $admin_env ]]; then
+    pub=$(env_get PUBLIC_SITE_URL "$admin_env")
+    if [[ $pub =~ ^https?://(localhost|127\.0\.0\.1)(:([0-9]+))? ]]; then
+      local p=${BASH_REMATCH[3]:-80}
+      if [[ $p != "$APP_PORT" ]]; then
+        warn "后台 .env 的 PUBLIC_SITE_URL=$pub 端口不是前台的 $APP_PORT：后台保存后前台要等 60 秒才更新。"
+        warn "请改成 PUBLIC_SITE_URL=http://127.0.0.1:$APP_PORT，然后重启后台：systemctl restart vg-connect-admin"
+      fi
+    fi
+  fi
   if port_changed; then
     warn "端口从 $PREVIOUS_PORT 改成了 $APP_PORT：请在宝塔「反向代理」里把目标 URL 改成 http://127.0.0.1:$APP_PORT"
     warn "同一台机器部署时，后台 .env 里的 PUBLIC_SITE_URL 也要改成 :$APP_PORT"
