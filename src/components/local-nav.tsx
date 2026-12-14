@@ -39,7 +39,10 @@ export function LocalNav({
               </li>
             ))}
           </ul>
-          <Link href={cta.href} className="btn btn-primary btn-sm !min-h-7 !px-[11px] !py-1 !text-[12px]">
+          <Link
+            href={cta.href}
+            className="btn btn-primary btn-sm relative !min-h-7 !px-[11px] !py-1 !text-[12px] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"
+          >
             {cta.label}
           </Link>
         </div>

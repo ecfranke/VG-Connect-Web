@@ -72,17 +72,11 @@ async function handle(form: FormData): Promise<InquiryState> {
   if (token === "bad") return { status: "error", error: "generic" }
   if (token === "fast") return { status: "error", error: "rate" }
 
-  // 3. Rate limit per IP (3 per 10 min, 10 per day) and overall (60 per 10 min)
+  // 3. A generous cap on attempts of any kind, so the form can't be hammered
   const ip = await clientIp()
-  if (
-    !rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
-    !rateLimit(`ipday:${ip}`, 10, 24 * 60 * 60_000) ||
-    !rateLimit("global", 60, 10 * 60_000)
-  ) {
-    return { status: "error", error: "rate" }
-  }
+  if (!rateLimit(`try:${ip}`, 30, 10 * 60_000)) return { status: "error", error: "rate" }
 
-  // 4. Validate
+  // 4. Validate first — a typo must not use up one of the customer's 3 sends
   const raw = Object.fromEntries(
     [
       "type",
@@ -108,11 +102,20 @@ async function handle(form: FormData): Promise<InquiryState> {
     }
   }
   const v = parsed.data
+  // 5. Rate limit real submissions per IP (3 per 10 min, 10 per day) and overall
+  if (
+    !rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
+    !rateLimit(`ipday:${ip}`, 10, 24 * 60 * 60_000) ||
+    !rateLimit("global", 60, 10 * 60_000)
+  ) {
+    return { status: "error", error: "rate" }
+  }
+
 
   const times = { any: null, morning: "Morning", afternoon: "Afternoon", evening: "Evening" }
   const message = [v.dealTitle ? `[Deal] ${v.dealTitle}` : "", v.message].filter(Boolean).join("\n\n")
 
-  // 5. Forward to the admin over the private, key-authenticated API
+  // 6. Forward to the admin over the private, key-authenticated API
   try {
     const res = await fetch(`${process.env.ADMIN_API_URL!.replace(/\/$/, "")}/api/v1/inquiries`, {
       method: "POST",

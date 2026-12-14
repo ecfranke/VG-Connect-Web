@@ -19,7 +19,7 @@ export default async function StoresPage(props: { params: Promise<{ lang: string
   const { stores, ok } = await getCatalog()
 
   return (
-    <section className="bg-[var(--bg-alt)] pb-24">
+    <section className="bg-[var(--bg-alt)] pb-16 md:pb-24">
       <div className="mx-auto max-w-[980px] px-[22px] pt-14 md:pt-20">
         <h1 className="type-hero tracking-display">{d.stores.headline}</h1>
         <p className="type-intro mt-4 max-w-[40ch] text-[var(--text-2)]">{d.stores.intro}</p>
@@ -69,7 +69,7 @@ export default async function StoresPage(props: { params: Promise<{ lang: string
           </ul>
         )}
 
-        <div className="mt-12 text-center">
+        <div className="mt-8">
           <Link href={`/${locale}/get-started`} className="btn btn-primary">
             {d.form.submit}
           </Link>
