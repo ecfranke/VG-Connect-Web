@@ -291,9 +291,55 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
           <legend className="type-eyebrow mb-4">{t.sectionLine}</legend>
           <Choice name="lineOption" label={t.sectionLine} value={lineOption} onChange={setLineOption} options={t.lineOptions} />
 
-          {lineOption === "NEW" ? (
+          {lineOption === "PORT" && (
             <div className="mt-3 grid gap-3">
-              <Choice name="simType" label={t.lineOptions.NEW} value={simType} onChange={setSimType} options={t.simTypes} />
+              <Field
+                name="portNumber"
+                defaultValue={values.portNumber}
+                label={t.portNumber}
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                required
+                maxLength={20}
+                error={err("portNumber")}
+              />
+              <div className={clsx("grid items-start gap-3", carrier === "OTHER" && "sm:grid-cols-2")}>
+                <Select
+                  name="carrierChoice"
+                  label={t.currentCarrier}
+                  value={carrier}
+                  onChange={(e) => setCarrier(e.target.value)}
+                  options={[
+                    { value: "", label: t.choose },
+                    ...CURRENT_CARRIERS.map((c) => ({ value: c.value, label: (locale === "zh" && c.zh) || c.value })),
+                    { value: "OTHER", label: t.otherCarrier },
+                  ]}
+                  error={err("carrierChoice")}
+                />
+                {carrier === "OTHER" && (
+                  <Field name="carrierOther" defaultValue={values.carrierOther} label={t.otherCarrierName} autoComplete="off" required maxLength={60} error={err("carrierOther")} />
+                )}
+              </div>
+              <Field
+                name="accountNumber"
+                label={t.accountNumber}
+                autoComplete="off"
+                spellCheck={false}
+                required
+                maxLength={30}
+                className="uppercase"
+                hint={t.accountHint}
+                error={err("accountNumber")}
+              />
+            </div>
+          )}
+
+          <div className="mt-3 grid gap-3">
+            <p className="text-[14px] text-[var(--text-2)]">
+              {t.simLabel}
+            </p>
+            <Choice name="simType" label={t.simLabel} value={simType} onChange={setSimType} options={t.simTypes} />
               {simType === "PHYSICAL" ? (
                 <Field
                   name="iccid"
@@ -333,50 +379,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
                   />
                 </>
               )}
-            </div>
-          ) : (
-            <div className="mt-3 grid gap-3">
-              <Field
-                name="portNumber"
-                defaultValue={values.portNumber}
-                label={t.portNumber}
-                type="tel"
-                inputMode="tel"
-                autoComplete="off"
-                required
-                maxLength={20}
-                error={err("portNumber")}
-              />
-              <div className="grid items-start gap-3 sm:grid-cols-2">
-                <Select
-                  name="carrierChoice"
-                  label={t.currentCarrier}
-                  value={carrier}
-                  onChange={(e) => setCarrier(e.target.value)}
-                  options={[
-                    { value: "", label: t.choose },
-                    ...CURRENT_CARRIERS.map((c) => ({ value: c, label: c })),
-                    { value: "OTHER", label: t.otherCarrier },
-                  ]}
-                  error={err("carrierChoice")}
-                />
-                {carrier === "OTHER" && (
-                  <Field name="carrierOther" defaultValue={values.carrierOther} label={t.otherCarrierName} autoComplete="off" required maxLength={60} error={err("carrierOther")} />
-                )}
-              </div>
-              <Field
-                name="accountNumber"
-                label={t.accountNumber}
-                autoComplete="off"
-                spellCheck={false}
-                required
-                maxLength={30}
-                className="uppercase"
-                hint={t.accountHint}
-                error={err("accountNumber")}
-              />
-            </div>
-          )}
+          </div>
         </fieldset>
       )}
 
@@ -668,6 +671,9 @@ const boxClass = (error?: string) =>
       : "shadow-[inset_0_0_0_1px_var(--border)] focus:shadow-[inset_0_0_0_2px_var(--action)]"
   )
 
+/** Selects show their empty "Choose…" option in grey, like an empty field's placeholder */
+const PLACEHOLDER_GREY = "[&:has(option[value='']:checked)]:text-[var(--text-2)] [&>option]:text-[var(--text)]"
+
 /** Small label pinned inside the box, where Field's label sits once filled */
 function InsetLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
@@ -699,7 +705,7 @@ function Select({
           name={name}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={clsx(boxClass(error), "appearance-none pb-1.5 pe-10 pt-6")}
+          className={clsx(boxClass(error), "appearance-none pb-1.5 pe-10 pt-6", PLACEHOLDER_GREY)}
           {...rest}
         >
           {options.map((o) => (
@@ -782,7 +788,7 @@ function DateField({
         id={`${id}-${key}`}
         value={pick[key]}
         onChange={(e) => choose(key, e.target.value)}
-        className={clsx(boxClass(), "appearance-none pb-1.5 pe-8 pt-6")}
+        className={clsx(boxClass(), "appearance-none pb-1.5 pe-8 pt-6", PLACEHOLDER_GREY)}
       >
         <option value="" disabled>
           —

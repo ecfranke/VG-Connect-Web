@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { getCatalog } from "@/lib/catalog"
 import { checkFormToken, clientIp, rateLimit } from "@/lib/security"
-import { CURRENT_CARRIERS } from "@/lib/current-carriers"
+import { CURRENT_CARRIER_VALUES } from "@/lib/current-carriers"
 
 export type InquiryState =
   | { status: "idle" }
@@ -139,24 +139,20 @@ const ForeignSchema = z.object({
   visaExpiry: notExpired,
 })
 
-const CARRIERS = CURRENT_CARRIERS
 const digitsOnly = (s: string) => s.replace(/[\s-]/g, "")
 
 /** One schema per choice, so errors point at the right field */
 const LINE_SCHEMAS = {
   PHYSICAL: z.object({
-    lineOption: z.literal("NEW"),
     simType: z.literal("PHYSICAL"),
     iccid: z.string().max(30).transform(digitsOnly).refine((s) => s === "" || /^89\d{17,18}$/.test(s)),
   }),
   ESIM: z.object({
-    lineOption: z.literal("NEW"),
     simType: z.literal("ESIM"),
     eid: z.string().max(40).transform(digitsOnly).refine((s) => /^89\d{30}$/.test(s)),
     imei: z.string().max(20).transform(digitsOnly).refine((s) => /^\d{15}$/.test(s) && luhnOk(s)),
   }),
   PORT: z.object({
-    lineOption: z.literal("PORT"),
     portNumber: z.string().trim().max(30).transform((s) => s.replace(/[^\d+]/g, "")).refine((s) => /^\+?1?\d{10}$/.test(s)),
     currentCarrier: z.string().trim().min(2).max(60),
     accountNumber: z.string().trim().max(30).transform((s) => s.toUpperCase().replace(/\s+/g, "")).refine((s) => /^[A-Z0-9-]{4,30}$/.test(s)),
@@ -256,20 +252,28 @@ async function handle(form: FormData): Promise<InquiryState> {
   if (billing && v.type === "MOBILE") {
     // "Other" carrier: use the name they typed
     const choice = field("carrierChoice")
-    const currentCarrier = choice === "OTHER" ? field("carrierOther") : (CARRIERS as readonly string[]).includes(choice) ? choice : ""
-    const lineOption = field("lineOption")
-    const raw: Record<string, string> =
+    const currentCarrier = choice === "OTHER" ? field("carrierOther") : CURRENT_CARRIER_VALUES.has(choice) ? choice : ""
+    const lineOption = field("lineOption") === "PORT" ? "PORT" : "NEW"
+    // Every mobile line needs a SIM: physical (ICCID optional) or eSIM (EID + IMEI)
+    const sim =
+      field("simType") === "ESIM"
+        ? LINE_SCHEMAS.ESIM.safeParse({ simType: "ESIM", eid: field("eid"), imei: field("imei") })
+        : LINE_SCHEMAS.PHYSICAL.safeParse({ simType: "PHYSICAL", iccid: field("iccid") })
+    // Keeping a number: also the number, current carrier and account number
+    const port =
       lineOption === "PORT"
-        ? { lineOption, portNumber: field("portNumber"), currentCarrier, accountNumber: field("accountNumber") }
-        : field("simType") === "ESIM"
-          ? { lineOption, simType: "ESIM", eid: field("eid"), imei: field("imei") }
-          : { lineOption, simType: field("simType"), iccid: field("iccid") }
-    const schema = lineOption === "PORT" ? LINE_SCHEMAS.PORT : raw.simType === "ESIM" ? LINE_SCHEMAS.ESIM : LINE_SCHEMAS.PHYSICAL
-    const r = schema.safeParse(raw)
-    if (r.success) {
-      extra = { ...extra, ...r.data, ...("iccid" in r.data ? { iccid: r.data.iccid || null } : {}) }
+        ? LINE_SCHEMAS.PORT.safeParse({ portNumber: field("portNumber"), currentCarrier, accountNumber: field("accountNumber") })
+        : null
+    if (sim.success && (!port || port.success)) {
+      extra = {
+        ...extra,
+        lineOption,
+        ...sim.data,
+        ...("iccid" in sim.data ? { iccid: sim.data.iccid || null } : {}),
+        ...(port?.success ? port.data : {}),
+      }
     } else {
-      for (const i of r.error.issues) {
+      for (const i of [...(sim.error?.issues ?? []), ...(port?.error?.issues ?? [])]) {
         const k = String(i.path[0])
         bad.add(k === "currentCarrier" ? (choice === "OTHER" ? "carrierOther" : "carrierChoice") : k)
       }
