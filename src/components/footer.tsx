@@ -7,6 +7,8 @@ import type { Locale } from "@/lib/i18n"
 import { telHref } from "@/lib/format"
 import { pick } from "@/lib/i18n"
 
+import { FooterLanguages } from "./language-switch"
+
 /** Apple-style footer: small grey type, a short legal paragraph, then link columns. */
 export function Footer({
   locale,
@@ -99,18 +101,7 @@ export function Footer({
           <p>
             © {new Date().getFullYear()} {brand}. {d.footer.rights} {d.footer.parent}
           </p>
-          <p className="flex gap-2">
-            <span>{d.footer.region}</span>
-            <span aria-hidden>·</span>
-            <Link
-              href={locale === "zh" ? "/en" : "/zh"}
-              hrefLang={locale === "zh" ? "en" : "zh"}
-              lang={locale === "zh" ? "en" : "zh"}
-              className="text-[var(--link)] hover:underline"
-            >
-              {d.footer.switchTo}
-            </Link>
-          </p>
+          <FooterLanguages locale={locale} region={d.footer.region} label={d.footer.language} />
         </div>
       </div>
     </footer>

@@ -8,6 +8,7 @@ import clsx from "clsx"
 import type { Locale } from "@/lib/i18n"
 
 import { Dot } from "./dot"
+import { LocaleLink } from "./language-switch"
 
 export type NavLink = { label: string; href: string; dot?: string }
 export type NavGroup = { heading: string; links: NavLink[]; large?: boolean }
@@ -45,7 +46,6 @@ export function GlobalNav({ locale, brand, items, phone, labels }: Props) {
   const baseId = useId()
 
   const otherLocale = locale === "zh" ? "en" : "zh"
-  const switchHref = pathname.replace(/^\/(zh|en)(?=\/|$)/, `/${otherLocale}`)
 
   const clearTimer = () => timer.current && clearTimeout(timer.current)
   const openSoon = (id: string) => {
@@ -183,18 +183,13 @@ export function GlobalNav({ locale, brand, items, phone, labels }: Props) {
           </ul>
 
           <div className="flex items-center gap-1" onMouseEnter={closeSoon}>
-            <Link
-              href={switchHref}
-              hrefLang={otherLocale}
-              lang={otherLocale === "zh" ? "zh-CN" : "en"}
+            <LocaleLink
+              to={otherLocale}
               aria-label={labels.switchToLabel}
-              onClick={() => {
-                document.cookie = `lang=${otherLocale}; path=/; max-age=31536000; samesite=lax`
-              }}
-              className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-[12px] font-medium hover:text-[var(--text)]"
+              className="grid h-11 min-w-11 place-items-center px-2 text-[12px] leading-none transition-colors duration-200 hover:text-[var(--text)]"
             >
               {labels.switchTo}
-            </Link>
+            </LocaleLink>
             {phone && (
               <a
                 href={phone}
