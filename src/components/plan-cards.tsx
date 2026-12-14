@@ -36,10 +36,7 @@ function Price({
       </p>
       <p className="mt-2 text-[14px] leading-[1.43] text-[var(--text-2)]">
         {promoPrice != null ? (
-          <>
-            {promoMonths ? `${d.plans.forMonths(promoMonths)}${d.plans.sep}` : ""}
-            {d.plans.then(money(price, locale))}
-          </>
+          <PromoNote price={price} promoMonths={promoMonths} locale={locale} d={d} />
         ) : contractMonths ? (
           d.plans.term(contractMonths)
         ) : (
@@ -262,5 +259,29 @@ export function InternetPlanCard({
         </Link>
       </div>
     </article>
+  )
+}
+
+/**
+ * Under a discounted price. A promo length means the discount ends:
+ * "for 24 months, then $85/mo." No length means it's permanent:
+ * "Original price ~~$40/mo.~~"
+ */
+export function PromoNote({
+  price,
+  promoMonths,
+  locale,
+  d,
+}: {
+  price: number
+  promoMonths: number | null
+  locale: Locale
+  d: Dictionary
+}) {
+  if (promoMonths) return <>{`${d.plans.forMonths(promoMonths)}${d.plans.sep}${d.plans.then(money(price, locale))}`}</>
+  return (
+    <>
+      {d.plans.originalPrice} <s>{`${money(price, locale)}${d.plans.perMonth}`}</s>
+    </>
   )
 }

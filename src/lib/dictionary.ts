@@ -84,6 +84,8 @@ const en = {
     sep: ", ",
     forMonths: (n: number) => `for ${n} months`,
     then: (price: string) => `then ${price}/mo.`,
+    /** Permanent discount (no promo length): the regular price, struck through */
+    originalPrice: "Original price",
     term: (n: number) => `${n}-month term`,
     noTerm: "No term contract",
     choose: "Get This Plan",
@@ -371,6 +373,7 @@ const zh: Dictionary = {
     sep: "，",
     forMonths: (n: number) => `前 ${n} 个月`,
     then: (price: string) => `之后 ${price}/月`,
+    originalPrice: "原价",
     term: (n: number) => `${n} 个月合约`,
     noTerm: "无合约",
     choose: "选择此套餐",

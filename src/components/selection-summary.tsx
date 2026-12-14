@@ -8,6 +8,7 @@ import { money, speed } from "@/lib/format"
 import { pick, pickList } from "@/lib/i18n"
 
 import { Dot } from "./dot"
+import { PromoNote } from "./plan-cards"
 
 /** Sticky summary card beside the form, like Apple's "Your bag" summary. */
 export function SelectionSummary({
@@ -64,8 +65,7 @@ export function SelectionSummary({
           </p>
           {plan.promoPrice != null && (
             <p className="mt-1.5 text-[14px] text-[var(--text-2)]">
-              {plan.promoMonths ? `${d.plans.forMonths(plan.promoMonths)}${d.plans.sep}` : ""}
-              {d.plans.then(money(plan.price, locale))}
+              <PromoNote price={plan.price} promoMonths={plan.promoMonths ?? null} locale={locale} d={d} />
             </p>
           )}
           <ul className="mt-5 grid gap-1.5 border-t border-[var(--hairline)] pt-5 text-[14px]">
