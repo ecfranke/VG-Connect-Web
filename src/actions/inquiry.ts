@@ -28,6 +28,8 @@ const Schema = z
       .or(z.literal("").transform(() => undefined)),
     dealTitle: z.string().max(140).optional(),
     name: z.string().trim().min(1).max(100),
+    customerType: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
+    companyName: z.string().trim().max(120).optional(),
     phone: z
       .string()
       .trim()
@@ -51,6 +53,7 @@ const Schema = z
     consent: z.literal("on"),
   })
   .refine((v) => v.preferredContact !== "email" || v.email !== "", { path: ["email"] })
+  .refine((v) => v.customerType !== "BUSINESS" || (v.companyName ?? "").length >= 2, { path: ["companyName"] })
 
 /* ── Plan inquiries: prepaid = contact + address; postpaid = + birth date + ID ── */
 
@@ -149,6 +152,9 @@ const LINE_SCHEMAS = {
   }),
 }
 
+/** Hidden anti-bot field. A made-up name, so browsers don't autofill it */
+const TRAP_FIELD = "vg_hp_7f3"
+
 /** Fields whose values are never sent back to the browser after an error */
 const NEVER_ECHO = new Set(["cardNumber", "accountNumber"])
 
@@ -156,7 +162,7 @@ export async function submitInquiry(prev: InquiryState, form: FormData): Promise
   const result = await handle(form)
   if (result.status !== "error") return result
   const keep = [
-    "name", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
+    "name", "customerType", "companyName", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
     "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idNumber",
     "idExpiry", "cardExpiry", "passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry",
     "lineOption", "simType", "iccid", "eid", "imei", "portNumber", "carrierChoice", "carrierOther",
@@ -169,10 +175,11 @@ export async function submitInquiry(prev: InquiryState, form: FormData): Promise
 }
 
 async function handle(form: FormData): Promise<InquiryState> {
-  // 1. Honeypot: real people never see or fill this field
-  if (String(form.get("company") ?? "") !== "") {
-    return { status: "success", reference: "VG-OK" } // look normal to the bot, store nothing
-  }
+  // 1. Honeypot: people never see this field, but a browser's autofill or a
+  //    password manager might still fill it. So nothing is thrown away: the
+  //    inquiry goes through as usual and the admin files it under Spam.
+  const suspectedBot = String(form.get(TRAP_FIELD) ?? "") !== ""
+  if (suspectedBot) console.warn("Inquiry: hidden anti-bot field was filled in; filing as spam")
 
   // 2. Signed timing token
   const token = checkFormToken(form.get("t"))
@@ -190,6 +197,8 @@ async function handle(form: FormData): Promise<InquiryState> {
       "planId",
       "dealTitle",
       "name",
+      "customerType",
+      "companyName",
       "phone",
       "email",
       "postalCode",
@@ -292,6 +301,9 @@ async function handle(form: FormData): Promise<InquiryState> {
         type: v.type,
         planId: v.type === "GENERAL" ? null : (v.planId ?? null),
         name: v.name,
+        customerType: v.customerType,
+        companyName: v.customerType === "BUSINESS" ? v.companyName : null,
+        suspectedBot,
         phone: v.phone,
         email: v.email || null,
         postalCode: v.postalCode || null,

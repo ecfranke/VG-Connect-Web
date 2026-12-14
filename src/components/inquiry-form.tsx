@@ -45,6 +45,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
   const t = d.form
   const [state, action, pending] = useActionState<InquiryState, FormData>(submitInquiry, { status: "idle" })
   const [contact, setContact] = useState<"phone" | "text" | "email">("phone")
+  const [customerType, setCustomerType] = useState<"PERSONAL" | "BUSINESS">("PERSONAL")
   const [idOption, setIdOption] = useState<"DOMESTIC" | "FOREIGN">("DOMESTIC")
   const [lineOption, setLineOption] = useState<"NEW" | "PORT">("NEW")
   const [simType, setSimType] = useState<"PHYSICAL" | "ESIM">("PHYSICAL")
@@ -60,6 +61,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
   useEffect(() => {
     const c = values.preferredContact
     if (c === "phone" || c === "text" || c === "email") setContact(c)
+    if (values.customerType === "PERSONAL" || values.customerType === "BUSINESS") setCustomerType(values.customerType)
     if (values.idOption === "DOMESTIC" || values.idOption === "FOREIGN") setIdOption(values.idOption)
     if (values.lineOption === "NEW" || values.lineOption === "PORT") setLineOption(values.lineOption)
     if (values.simType === "PHYSICAL" || values.simType === "ESIM") setSimType(values.simType)
@@ -166,11 +168,21 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
       {planId && <input type="hidden" name="planId" value={planId} />}
       {dealTitle && <input type="hidden" name="dealTitle" value={dealTitle} />}
       <input type="hidden" name="preferredLanguage" value={locale} />
-      {/* Honeypot — hidden from people and assistive tech */}
+      {/* Honeypot — hidden from people and assistive tech. A made-up name and
+          the password-manager opt-outs keep autofill from filling it. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
-          Company
-          <input type="text" name="company" tabIndex={-1} autoComplete="off" />
+          {t.trapLabel}
+          <input
+            type="text"
+            name="vg_hp_7f3"
+            tabIndex={-1}
+            autoComplete="off"
+            data-1p-ignore=""
+            data-lpignore="true"
+            data-bwignore=""
+            data-form-type="other"
+          />
         </label>
       </div>
 
@@ -191,6 +203,18 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
 
       <fieldset className="grid gap-3">
         <legend className="type-eyebrow mb-4">{t.sectionYou}</legend>
+        <Choice name="customerType" label={t.sectionYou} value={customerType} onChange={setCustomerType} options={t.customerTypes} />
+        {customerType === "BUSINESS" && (
+          <Field
+            name="companyName"
+            defaultValue={values.companyName}
+            label={t.companyName}
+            autoComplete="organization"
+            required
+            maxLength={120}
+            error={bad.has("companyName") ? t.errors.companyName : undefined}
+          />
+        )}
         <Field name="name" defaultValue={values.name} label={t.name} autoComplete="name" required error={bad.has("name") ? t.errors.name : undefined} />
         <Field
           name="phone"
