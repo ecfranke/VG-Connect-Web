@@ -18,6 +18,7 @@ export function SelectionSummary({
   internet,
   deal,
   carrier,
+  order,
 }: {
   locale: Locale
   d: Dictionary
@@ -25,6 +26,8 @@ export function SelectionSummary({
   internet?: InternetPlan
   deal?: Promotion
   carrier?: Carrier
+  /** Opened from a staff link: an order to confirm, not a choice to change */
+  order?: { note: string | null; validUntil: string }
 }) {
   const plan = mobile ?? internet
   const browseHref = internet ? `/${locale}/internet` : `/${locale}/mobile`
@@ -33,9 +36,9 @@ export function SelectionSummary({
     <aside aria-labelledby="sel-h" className="rounded-[18px] bg-[var(--tile)] p-7 md:sticky md:top-6">
       <div className="flex items-center justify-between gap-3">
         <h2 id="sel-h" className="text-[14px] font-semibold text-[var(--text-2)]">
-          {d.form.selected}
+          {order ? d.link.orderTitle : d.form.selected}
         </h2>
-        {(plan || deal) && (
+        {(plan || deal) && !order && (
           <Link href={browseHref} className="text-[14px] text-[var(--link)] hover:underline">
             {d.form.change}
           </Link>
@@ -81,6 +84,13 @@ export function SelectionSummary({
               <span className="text-[var(--text-2)]"> · {d.form.billingNeeds[plan.billing]}</span>
             </p>
           )}
+          {order?.note && (
+            <div className="mt-5 border-t border-[var(--hairline)] pt-5">
+              <p className="text-[14px] font-semibold text-[var(--text-2)]">{d.link.noteTitle}</p>
+              <p className="mt-1.5 whitespace-pre-line text-[14px] leading-[1.5]">{order.note}</p>
+            </div>
+          )}
+          {order && <p className="mt-5 text-[12px] text-[var(--text-2)]">{order.validUntil}</p>}
         </div>
       ) : deal ? (
         <div className="mt-4">

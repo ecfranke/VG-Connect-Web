@@ -20,6 +20,12 @@ type Props = {
   dealTitle?: string
   /** Set for plan inquiries: decides which details we must collect */
   billing?: "PREPAID" | "POSTPAID"
+  /** Opened from a staff link: pre-filled details and the terms to accept */
+  link?: {
+    token: string
+    prefill: { name: string | null; phone: string | null; email: string | null }
+    terms: string
+  }
 }
 
 /** Luhn check, so a mistyped card number is caught before sending */
@@ -41,7 +47,7 @@ function todayIso() {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`
 }
 
-export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing }: Props) {
+export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing, link }: Props) {
   const t = d.form
   const [state, action, pending] = useActionState<InquiryState, FormData>(submitInquiry, { status: "idle" })
   const [contact, setContact] = useState<"phone" | "text" | "email">("phone")
@@ -170,6 +176,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
       <input type="hidden" name="t" value={token} />
       <input type="hidden" name="type" value={type} />
       {planId && <input type="hidden" name="planId" value={planId} />}
+      {link && <input type="hidden" name="linkToken" value={link.token} />}
       {dealTitle && <input type="hidden" name="dealTitle" value={dealTitle} />}
       <input type="hidden" name="preferredLanguage" value={locale} />
       {/* Honeypot — hidden from people and assistive tech. A made-up name and
@@ -201,7 +208,9 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             ? t.errors.rate
             : state.error === "fields"
               ? t.errors.fixBelow
-              : t.errors.generic}
+              : state.error === "linkExpired"
+                ? t.errors.linkExpired
+                : t.errors.generic}
         </div>
       )}
 
@@ -219,10 +228,10 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             error={bad.has("companyName") ? t.errors.companyName : undefined}
           />
         )}
-        <Field name="name" defaultValue={values.name} label={t.name} autoComplete="name" required error={bad.has("name") ? t.errors.name : undefined} />
+        <Field name="name" defaultValue={values.name ?? link?.prefill.name ?? undefined} label={t.name} autoComplete="name" required error={bad.has("name") ? t.errors.name : undefined} />
         <Field
           name="phone"
-          defaultValue={values.phone}
+          defaultValue={values.phone ?? link?.prefill.phone ?? undefined}
           label={t.phone}
           type="tel"
           inputMode="tel"
@@ -232,7 +241,7 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
         />
         <Field
           name="email"
-          defaultValue={values.email}
+          defaultValue={values.email ?? link?.prefill.email ?? undefined}
           label={billing || contact === "email" ? t.email : `${t.email} (${t.optional})`}
           type="email"
           inputMode="email"
@@ -566,9 +575,45 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
         </div>
       </fieldset>
 
+      {link && (
+        <fieldset className="grid gap-4">
+          <legend className="type-eyebrow mb-4">{t.sectionAgree}</legend>
+          <div
+            id="link-terms"
+            tabIndex={0}
+            role="region"
+            aria-label={t.termsLabel}
+            className="max-h-64 overflow-y-auto whitespace-pre-line rounded-xl bg-[var(--tile)] px-4 py-3.5 text-[14px] leading-[1.6] text-[var(--text-2)] shadow-[inset_0_0_0_1px_var(--border)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]"
+          >
+            {link.terms}
+          </div>
+          {(["orderConfirmed", "termsAccepted"] as const).map((k) => (
+            <div key={k} className="grid gap-1.5">
+              <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-[1.45]">
+                <input
+                  type="checkbox"
+                  name={k}
+                  defaultChecked={values[k] === "on"}
+                  required
+                  aria-invalid={bad.has(k) || undefined}
+                  aria-describedby={bad.has(k) ? `${k}-error` : undefined}
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--action)]"
+                />
+                <span>{t[k]}</span>
+              </label>
+              {bad.has(k) && (
+                <p id={`${k}-error`} className="ps-8 text-[14px] text-[var(--danger)]">
+                  {t.errors[k]}
+                </p>
+              )}
+            </div>
+          ))}
+        </fieldset>
+      )}
+
       <div className="grid gap-3">
         <button type="submit" disabled={pending} className="btn btn-primary w-full !min-h-14 disabled:opacity-60 sm:w-auto sm:justify-self-start sm:!px-10">
-          {pending ? t.submitting : t.submit}
+          {pending ? t.submitting : link ? t.submitOrder : t.submit}
         </button>
         <p id="form-privacy" className="flex items-center gap-2 text-[12px] text-[var(--text-2)]">
           <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" aria-hidden>

@@ -11,7 +11,7 @@ export type InquiryState =
   | { status: "idle" }
   | {
       status: "error"
-      error: "rate" | "generic" | "fields"
+      error: "rate" | "generic" | "fields" | "linkExpired"
       fields?: string[]
       /** What the person typed, so the form can be refilled (React resets it) */
       values?: Record<string, string>
@@ -173,6 +173,7 @@ export async function submitInquiry(prev: InquiryState, form: FormData): Promise
     "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idRegion", "idNumber",
     "idExpiry", "cardExpiry", "passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry",
     "lineOption", "simType", "iccid", "eid", "imei", "portNumber", "carrierChoice", "carrierOther",
+    "orderConfirmed", "termsAccepted",
   ].filter((k) => !NEVER_ECHO.has(k))
   const values = Object.fromEntries(
     keep.map((k) => [k, typeof form.get(k) === "string" ? String(form.get(k)).slice(0, 1000) : ""])
@@ -291,12 +292,21 @@ async function handle(form: FormData): Promise<InquiryState> {
       if (f) extra = { ...extra, ...f }
     }
   }
+  // A link a staff member sent: the customer must confirm the order and
+  // accept the terms. The admin checks the link itself (one use, 2 hours).
+  const linkToken = /^[A-Za-z0-9_-]{32}$/.test(field("linkToken")) ? field("linkToken") : null
+  if (linkToken) {
+    if (field("orderConfirmed") !== "on") bad.add("orderConfirmed")
+    if (field("termsAccepted") !== "on") bad.add("termsAccepted")
+  }
   if (bad.size > 0) return { status: "error", error: "fields", fields: [...bad] }
-  // 5. Rate limit real submissions per IP (3 per 10 min, 10 per day) and overall
+  // 5. Rate limit real submissions per IP (3 per 10 min, 10 per day) and overall.
+  //    A staff link is its own permission (the admin rejects a bad one).
   if (
-    !rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
+    !linkToken &&
+    (!rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
     !rateLimit(`ipday:${ip}`, 10, 24 * 60 * 60_000) ||
-    !rateLimit("global", 60, 10 * 60_000)
+    !rateLimit("global", 60, 10 * 60_000))
   ) {
     return { status: "error", error: "rate" }
   }
@@ -329,6 +339,7 @@ async function handle(form: FormData): Promise<InquiryState> {
         message: message || null,
         consent: true,
         ...extra,
+        ...(linkToken ? { linkToken, orderConfirmed: true, termsAccepted: true } : {}),
         clientIp: ip,
         userAgent: (await headers()).get("user-agent")?.slice(0, 300) ?? null,
       }),
@@ -336,6 +347,7 @@ async function handle(form: FormData): Promise<InquiryState> {
       signal: AbortSignal.timeout(8000),
     })
     if (res.status === 429) return { status: "error", error: "rate" }
+    if (res.status === 410) return { status: "error", error: "linkExpired" }
     if (res.status === 422) {
       const body = await res.json().catch(() => ({}))
       return { status: "error", error: "fields", fields: body.fields ?? [] }
