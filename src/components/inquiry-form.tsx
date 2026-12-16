@@ -398,12 +398,12 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
           <p className="mb-2 text-[14px] text-[var(--text-2)]">{t.idIntro}</p>
           <DateField name="birthDate" label={t.birthDate} defaultValue={values.birthDate} range="past" locale={locale} t={{ pickDate: t.pickDate, year: t.year, month: t.month, day: t.day }} error={err("birthDate")} />
 
-          <div role="radiogroup" aria-label={t.sectionId} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div role="radiogroup" aria-label={t.sectionId} className="mt-3 grid grid-cols-2 gap-3">
             {(["DOMESTIC", "FOREIGN"] as const).map((value) => (
               <label
                 key={value}
                 className={clsx(
-                  "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 text-center text-[15px] transition-shadow md:text-[17px]",
+                  "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 py-2 text-center text-[15px] leading-[1.3] transition-shadow md:text-[17px]",
                   "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
                   idOption === value
                     ? "shadow-[inset_0_0_0_2px_var(--action)]"
@@ -918,12 +918,13 @@ function Choice<V extends string>({
   options: Record<V, string>
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-3 sm:grid-cols-2">
+    // Two short choices sit side by side on every screen, like a segmented control
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-3">
       {(Object.keys(options) as V[]).map((v) => (
         <label
           key={v}
           className={clsx(
-            "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 text-center text-[15px] transition-shadow md:text-[17px]",
+            "relative grid min-h-14 cursor-pointer place-items-center rounded-xl px-3 py-2 text-center text-[15px] leading-[1.3] transition-shadow md:text-[17px]",
             "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]",
             value === v
               ? "shadow-[inset_0_0_0_2px_var(--action)]"

@@ -55,14 +55,8 @@ export default async function MobilePage(props: {
       <LocalNav
         title={d.plans.mobileTitle}
         titleHref={base}
-        links={[
-          { label: d.plans.all, href: base, active: !carrier && !type },
-          ...typesPresent.map((t) => ({
-            label: d.plans.paymentOption[t.toUpperCase() as "BYOD"],
-            href: `${base}?type=${t}`,
-            active: type === t && !carrier,
-          })),
-        ]}
+        // The filters on the page already cover these; no second copy up here
+        links={[]}
         cta={{ label: d.nav.getStarted, href: `/${locale}/get-started?type=mobile` }}
       />
 
@@ -107,7 +101,7 @@ export default async function MobilePage(props: {
             <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {plans.map((p) => (
                 <li key={p.id}>
-                  <MobilePlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} />
+                  <MobilePlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact />
                 </li>
               ))}
             </ul>

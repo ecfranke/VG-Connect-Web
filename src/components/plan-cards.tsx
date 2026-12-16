@@ -47,6 +47,31 @@ function Price({
   )
 }
 
+/** Phones, list pages: the price sits on the same row as the data amount */
+function PriceCompact({ price, promoPrice, locale, d }: { price: number; promoPrice: number | null; locale: Locale; d: Dictionary }) {
+  return (
+    <p className="flex shrink-0 items-baseline gap-1 tabular-nums md:hidden">
+      <span className="text-[32px] font-semibold leading-none tracking-[-0.02em]">{money(promoPrice ?? price, locale)}</span>
+      <span className="text-[14px] text-[var(--text-2)]">{d.plans.perMonth}</span>
+    </p>
+  )
+}
+
+/** Phones, list pages: what used to be under the price, joined to the spec line */
+function priceNote(
+  p: { price: number; promoPrice: number | null; promoMonths: number | null; contractMonths: number | null },
+  locale: Locale,
+  d: Dictionary
+) {
+  return p.promoPrice != null ? (
+    <PromoNote price={p.price} promoMonths={p.promoMonths} locale={locale} d={d} />
+  ) : p.contractMonths ? (
+    d.plans.term(p.contractMonths)
+  ) : (
+    d.plans.noTerm
+  )
+}
+
 function CarrierLine({ carrier, locale }: { carrier?: Carrier; locale: Locale }) {
   if (!carrier) return null
   return (
@@ -86,9 +111,45 @@ function Feature({ text, className }: { text: string; className?: string }) {
  * <details> ("2 more"), which keeps a long plan list short and works without
  * JavaScript. From md up every point is listed.
  */
-function Features({ items, more }: { items: string[]; more: (n: number) => string }) {
+function Features({
+  items,
+  more,
+  all,
+  compact,
+}: {
+  items: string[]
+  more: (n: number) => string
+  all: (n: number) => string
+  compact?: boolean
+}) {
   if (!items.length) return null
   const [first, ...rest] = items.slice(0, 4)
+  if (compact)
+    // Phones, list pages: every selling point behind one "3 features" row
+    return (
+      <>
+        <div className="border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43] max-md:hidden">
+          <ul className="grid gap-2">
+            {items.slice(0, 4).map((f) => (
+              <Feature key={f} text={f} />
+            ))}
+          </ul>
+        </div>
+        <details className="group border-t border-[var(--hairline)] text-[14px] leading-[1.43] md:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[var(--link)] [&::-webkit-details-marker]:hidden">
+            {all(Math.min(items.length, 4))}
+            <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" aria-hidden>
+              <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+          <ul className="grid gap-2 pb-2">
+            {items.slice(0, 4).map((f) => (
+              <Feature key={f} text={f} />
+            ))}
+          </ul>
+        </details>
+      </>
+    )
   return (
     <div className="border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43]">
       <ul className="grid gap-2">
@@ -141,12 +202,15 @@ export function MobilePlanCard({
   locale,
   d,
   className,
+  compact,
 }: {
   plan: MobilePlan
   carrier?: Carrier
   locale: Locale
   d: Dictionary
   className?: string
+  /** Plan list pages: a shorter card on phones (desktop unchanged) */
+  compact?: boolean
 }) {
   const badge = pick(plan.badgeEn, plan.badgeZh, locale)
   const title = withoutCarrier(pick(plan.titleEn, plan.titleZh, locale), carrier)
@@ -155,6 +219,7 @@ export function MobilePlanCard({
       aria-labelledby={`p-${plan.id}`}
       className={clsx(
         "flex h-full flex-col gap-6 rounded-[18px] bg-[var(--tile)] p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)] md:p-8",
+        compact && "max-md:gap-4 max-md:p-5",
         className
       )}
     >
@@ -169,19 +234,40 @@ export function MobilePlanCard({
       </div>
 
       <div>
-        <p className="text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
-          {pick(plan.dataEn, plan.dataZh, locale)}
-        </p>
+        <div className={clsx(compact && "max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-4")}>
+          <p
+            className={clsx(
+              "text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
+              compact && "max-md:min-w-0 max-md:text-[32px]"
+            )}
+          >
+            {pick(plan.dataEn, plan.dataZh, locale)}
+          </p>
+          {compact && <PriceCompact {...plan} locale={locale} d={d} />}
+        </div>
         <p className="mt-2 text-[14px] text-[var(--text-2)]">
           {plan.network} · {d.plans.paymentOption[plan.paymentOption]}
+          {compact && (
+            <span className="md:hidden">
+              {" · "}
+              {priceNote(plan, locale, d)}
+            </span>
+          )}
         </p>
       </div>
 
-      <Price {...plan} locale={locale} d={d} />
+      <div className={clsx(compact && "max-md:hidden")}>
+        <Price {...plan} locale={locale} d={d} />
+      </div>
 
-      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} more={d.plans.moreFeatures} />
+      <Features
+        items={pickList(plan.featuresEn, plan.featuresZh, locale)}
+        more={d.plans.moreFeatures}
+        all={d.plans.allFeatures}
+        compact={compact}
+      />
 
-      <div className="mt-auto pt-2">
+      <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
         <Link
           href={`/${locale}/get-started?type=mobile&plan=${plan.id}`}
           className="btn btn-primary w-full"
@@ -201,6 +287,7 @@ export function InternetPlanCard({
   d,
   tone = "light",
   className,
+  compact,
 }: {
   plan: InternetPlan
   carrier?: Carrier
@@ -208,6 +295,8 @@ export function InternetPlanCard({
   d: Dictionary
   tone?: Tone
   className?: string
+  /** Plan list pages: a shorter card on phones (desktop unchanged) */
+  compact?: boolean
 }) {
   const down = speed(plan.downloadMbps)
   const up = speed(plan.uploadMbps)
@@ -221,6 +310,7 @@ export function InternetPlanCard({
         tone === "dark"
           ? "bg-[#1d1d1f] text-[#f5f5f7] [--text-2:#a1a1a6] [--hairline:rgba(255,255,255,0.16)] [--text:#f5f5f7]"
           : "bg-[var(--tile)] shadow-[0_2px_12px_rgba(0,0,0,0.04)]",
+        compact && "max-md:gap-4 max-md:p-5",
         className
       )}
     >
@@ -235,21 +325,39 @@ export function InternetPlanCard({
       </div>
 
       <div>
-        <p className="flex items-baseline gap-1.5 tabular-nums">
-          <span className="text-[48px] font-semibold leading-none tracking-[-0.03em]">{down.value}</span>
-          <span className="text-[21px] font-semibold">{down.unit}</span>
-        </p>
+        <div className={clsx(compact && "max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-4")}>
+          <p className="flex items-baseline gap-1.5 tabular-nums">
+            <span className={clsx("text-[48px] font-semibold leading-none tracking-[-0.03em]", compact && "max-md:text-[32px]")}>
+              {down.value}
+            </span>
+            <span className={clsx("text-[21px] font-semibold", compact && "max-md:text-[17px]")}>{down.unit}</span>
+          </p>
+          {compact && <PriceCompact {...plan} locale={locale} d={d} />}
+        </div>
         <p className="mt-2 text-[14px] text-[var(--text-2)]">
           {d.plans.tech[plan.technology]} · {d.plans.upload} {up.value} {up.unit} ·{" "}
           {pick(plan.dataCapEn, plan.dataCapZh, locale)}
+          {compact && (
+            <span className="md:hidden">
+              {" · "}
+              {priceNote(plan, locale, d)}
+            </span>
+          )}
         </p>
       </div>
 
-      <Price {...plan} locale={locale} d={d} />
+      <div className={clsx(compact && "max-md:hidden")}>
+        <Price {...plan} locale={locale} d={d} />
+      </div>
 
-      <Features items={pickList(plan.featuresEn, plan.featuresZh, locale)} more={d.plans.moreFeatures} />
+      <Features
+        items={pickList(plan.featuresEn, plan.featuresZh, locale)}
+        more={d.plans.moreFeatures}
+        all={d.plans.allFeatures}
+        compact={compact}
+      />
 
-      <div className="mt-auto pt-2">
+      <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
         <Link
           href={`/${locale}/get-started?type=internet&plan=${plan.id}`}
           className="btn btn-primary w-full"

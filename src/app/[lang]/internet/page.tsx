@@ -56,14 +56,8 @@ export default async function InternetPage(props: {
       <LocalNav
         title={d.plans.internetTitle}
         titleHref={base}
-        links={[
-          { label: d.plans.all, href: base, active: !carrier && !tech },
-          ...techsPresent.map((t) => ({
-            label: d.plans.tech[t],
-            href: `${base}?tech=${t.toLowerCase()}`,
-            active: tech === t && !carrier,
-          })),
-        ]}
+        // The filters on the page already cover these; no second copy up here
+        links={[]}
         cta={{ label: d.nav.getStarted, href: `/${locale}/get-started?type=internet` }}
       />
 
@@ -108,7 +102,7 @@ export default async function InternetPage(props: {
             <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {plans.map((p) => (
                 <li key={p.id}>
-                  <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} />
+                  <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact />
                 </li>
               ))}
             </ul>

@@ -235,6 +235,13 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.15em;
+  position: relative;
+  /* Invisible 44pt-tall hit area; the link itself keeps its look */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2)) -4px;
+  }
   &:hover {
     text-decoration: underline;
   }
@@ -270,8 +277,9 @@ body {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: max(22px, calc((100vw - 980px) / 2));
-  padding-inline: max(22px, calc((100vw - 980px) / 2));
+  /* First card lines up with the section heading (980px column, 22px inset) */
+  scroll-padding-inline: max(22px, calc((100vw - 980px) / 2 + 22px));
+  padding-inline: max(22px, calc((100vw - 980px) / 2 + 22px));
   padding-block: 4px 32px;
   scrollbar-width: none;
   &::-webkit-scrollbar {

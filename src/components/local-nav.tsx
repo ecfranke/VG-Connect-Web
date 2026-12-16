@@ -19,11 +19,11 @@ export function LocalNav({
   return (
     <div className="glass sticky top-0 z-30 border-b border-[var(--hairline)]">
       <div className="mx-auto flex h-[52px] max-w-[1024px] items-center justify-between gap-4 px-[22px]">
-        <Link href={titleHref} className="type-eyebrow shrink-0 !text-[19px] md:!text-[21px]">
+        <Link href={titleHref} className="type-eyebrow flex h-11 shrink-0 items-center !text-[19px] md:!text-[21px]">
           {title}
         </Link>
         <div className="flex min-w-0 items-center gap-5">
-          <ul className="hidden items-center gap-5 md:flex">
+          {links.length > 0 && <ul className="hidden items-center gap-5 md:flex">
             {links.map((l) => (
               <li key={l.href}>
                 <Link
@@ -38,7 +38,7 @@ export function LocalNav({
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul>}
           <Link
             href={cta.href}
             className="btn btn-primary btn-sm relative !min-h-7 !px-[11px] !py-1 !text-[12px] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"

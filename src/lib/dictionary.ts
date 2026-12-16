@@ -113,6 +113,7 @@ const en = {
     disclaimerPrices: "Prices are in Canadian dollars, exclude taxes and may change.",
     disclaimerOffers: "Offers are set by each carrier and may require AutoPay, a credit check, or a term agreement.",
     moreFeatures: (n: number) => `${n} more`,
+    allFeatures: (n: number) => `${n} features`,
   },
   deals: {
     title: "Deals",
@@ -127,8 +128,10 @@ const en = {
     headline: "Visit a store.",
     intro: "Bring your current phone and a photo ID. We’ll take care of the rest.",
     hours: "Hours",
-    directions: "Directions",
+    directions: "Open in Maps",
     call: "Call",
+    callback: "Request a Call Back",
+    address: "Address",
     none: "Store details are coming soon.",
   },
   contact: {
@@ -423,6 +426,7 @@ const zh: Dictionary = {
     disclaimerPrices: "价格以加元计，不含税，可能随时调整。",
     disclaimerOffers: "优惠由各运营商制定，可能需要自动扣款、信用审核或签订合约。",
     moreFeatures: (n: number) => `另外 ${n} 项`,
+    allFeatures: (n: number) => `${n} 项卖点`,
   },
   deals: {
     title: "优惠",
@@ -437,8 +441,10 @@ const zh: Dictionary = {
     headline: "到店办理。",
     intro: "带上你现在的手机和带照片的证件，其余交给我们。",
     hours: "营业时间",
-    directions: "路线",
+    directions: "在地图中打开",
     call: "致电",
+    callback: "预约回电",
+    address: "地址",
     none: "门店信息即将更新。",
   },
   contact: {

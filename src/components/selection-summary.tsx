@@ -39,7 +39,7 @@ export function SelectionSummary({
           {order ? d.link.orderTitle : d.form.selected}
         </h2>
         {(plan || deal) && !order && (
-          <Link href={browseHref} className="text-[14px] text-[var(--link)] hover:underline">
+          <Link href={browseHref} className="relative text-[14px] text-[var(--link)] before:absolute before:-inset-x-3 before:-inset-y-3 before:content-[''] hover:underline">
             {d.form.change}
           </Link>
         )}

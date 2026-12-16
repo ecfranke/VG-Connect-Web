@@ -64,7 +64,31 @@ export function Footer({
           {disclaimer && <p className="mt-2.5">{disclaimer}</p>}
         </div>
 
-        <nav aria-label={d.footer.shop} className="grid grid-cols-2 gap-x-5 gap-y-6 py-5 sm:grid-cols-3">
+        {/* Phones: Apple-style accordion — each column is one 44pt row that
+            opens to its links, so nothing is a tiny tap target and the footer
+            stays short. Larger screens show the columns. */}
+        <nav aria-label={d.footer.shop} className="py-2 sm:hidden">
+          {columns.map((col) => (
+            <details key={col.title} className="group border-b border-[var(--border)] last:border-b-0">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[14px] font-semibold text-[var(--text)] [&::-webkit-details-marker]:hidden">
+                {col.title}
+                <svg viewBox="0 0 12 12" className="size-3 text-[var(--text-2)] transition-transform group-open:rotate-45" aria-hidden>
+                  <path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </summary>
+              <ul className="pb-2">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="flex min-h-11 items-center ps-3 text-[14px] text-[var(--text)]">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </nav>
+        <nav aria-label={d.footer.shop} className="grid grid-cols-3 gap-x-5 gap-y-6 py-5 max-sm:hidden">
           {columns.map((col) => (
             <div key={col.title}>
               <h2 className="mb-2 font-semibold text-[var(--text)]">{col.title}</h2>
@@ -82,15 +106,15 @@ export function Footer({
         </nav>
 
         {(s.phone || s.email) && (
-          <p className="border-t border-[var(--border)] pt-4">
+          <p className="border-t border-[var(--border)] pt-4 max-sm:pt-1">
             {s.phone && (
-              <a href={telHref(s.phone)} className="text-[var(--link)] hover:underline">
+              <a href={telHref(s.phone)} className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-[14px] text-[var(--link)] hover:underline">
                 {s.phone}
               </a>
             )}
             {s.phone && s.email && <span className="mx-2">·</span>}
             {s.email && (
-              <a href={`mailto:${s.email}`} className="text-[var(--link)] hover:underline">
+              <a href={`mailto:${s.email}`} className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-[14px] text-[var(--link)] hover:underline">
                 {s.email}
               </a>
             )}

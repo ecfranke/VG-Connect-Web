@@ -45,6 +45,9 @@ export function LocaleLink({
   )
 }
 
+/** Phones: 44pt tall tap targets */
+const TALL = "max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-[14px]"
+
 /** Footer, Apple-style: "Canada · 中文 | English", the current language in bold */
 export function FooterLanguages({ locale, region, label }: { locale: Locale; region: string; label: string }) {
   const langs: { id: Locale; name: string }[] = [
@@ -63,11 +66,11 @@ export function FooterLanguages({ locale, region, label }: { locale: Locale; reg
             </span>
           )}
           {l.id === locale ? (
-            <span lang={l.id === "zh" ? "zh-CN" : "en"} aria-current="true" className="font-semibold text-[var(--text)]">
+            <span lang={l.id === "zh" ? "zh-CN" : "en"} aria-current="true" className={clsx("font-semibold text-[var(--text)]", TALL)}>
               {l.name}
             </span>
           ) : (
-            <LocaleLink to={l.id} className={clsx("text-[var(--link)] hover:underline")}>
+            <LocaleLink to={l.id} className={clsx("text-[var(--link)] hover:underline", TALL)}>
               {l.name}
             </LocaleLink>
           )}

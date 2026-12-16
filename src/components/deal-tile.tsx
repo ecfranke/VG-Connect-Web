@@ -44,7 +44,8 @@ export function DealTile({
         highlight ? "justify-start" : "justify-center",
         highlight && (size === "full" ? "md:min-h-[460px]" : "md:min-h-[440px]"),
         deal.theme === "dark" && "bg-black dark:bg-[#161617] text-[#f5f5f7] [--link:#2997ff] [--text-2:#a1a1a6]",
-        deal.theme === "accent" && "bg-[#0071e3] text-white [--text-2:rgba(255,255,255,0.86)]",
+        // #0066CC: white text 5.6:1 (white at 86% on #0071E3 was 3.9:1)
+        deal.theme === "accent" && "bg-[#0066cc] text-white [--text-2:#ffffff]",
         deal.theme === "light" && "bg-[var(--bg-alt)]"
       )}
     >
@@ -65,7 +66,7 @@ export function DealTile({
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
         <Link
           href={`/${locale}/get-started?type=${type}&deal=${deal.id}`}
-          className={clsx("btn", deal.theme === "accent" ? "bg-white text-[#0071e3] hover:bg-[#f5f5f7]" : "btn-primary")}
+          className={clsx("btn", deal.theme === "accent" ? "bg-white text-[#0066cc] hover:bg-[#f5f5f7]" : "btn-primary")}
         >
           {cta}
         </Link>
