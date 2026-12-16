@@ -23,7 +23,7 @@ type Props = {
   /** Opened from a staff link: pre-filled details and the terms to accept */
   link?: {
     token: string
-    prefill: { name: string | null; phone: string | null; email: string | null }
+    prefill: { firstName: string | null; lastName: string | null; phone: string | null; email: string | null }
     terms: string
   }
 }
@@ -228,7 +228,21 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             error={bad.has("companyName") ? t.errors.companyName : undefined}
           />
         )}
-        <Field name="name" defaultValue={values.name ?? link?.prefill.name ?? undefined} label={t.name} autoComplete="name" required error={bad.has("name") ? t.errors.name : undefined} />
+        {/* Chinese: 姓 then 名; English: First then Last (in reading and tab order) */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(locale === "zh" ? (["lastName", "firstName"] as const) : (["firstName", "lastName"] as const)).map((k) => (
+            <Field
+              key={k}
+              name={k}
+              defaultValue={values[k] ?? link?.prefill[k] ?? undefined}
+              label={t[k]}
+              autoComplete={k === "firstName" ? "given-name" : "family-name"}
+              required
+              maxLength={50}
+              error={bad.has(k) ? t.errors[k] : undefined}
+            />
+          ))}
+        </div>
         <Field
           name="phone"
           defaultValue={values.phone ?? link?.prefill.phone ?? undefined}

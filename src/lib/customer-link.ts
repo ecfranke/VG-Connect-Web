@@ -7,7 +7,12 @@ export type CustomerLink = {
   type: "MOBILE" | "INTERNET"
   planId: string
   locale: Locale
-  prefill: { name: string | null; phone: string | null; email: string | null }
+  prefill: {
+    firstName: string | null
+    lastName: string | null
+    phone: string | null
+    email: string | null
+  }
   order: {
     carrier: string
     plan: string

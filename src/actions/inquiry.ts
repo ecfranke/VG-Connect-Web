@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 import { z } from "zod"
 
 import { getCatalog } from "@/lib/catalog"
+import { fullName } from "@/lib/person-name"
 import { checkFormToken, clientIp, rateLimit } from "@/lib/security"
 import { CURRENT_CARRIER_VALUES } from "@/lib/current-carriers"
 
@@ -27,7 +28,8 @@ const Schema = z
       .optional()
       .or(z.literal("").transform(() => undefined)),
     dealTitle: z.string().max(140).optional(),
-    name: z.string().trim().min(1).max(100),
+    firstName: z.string().trim().min(1).max(50),
+    lastName: z.string().trim().min(1).max(50),
     customerType: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
     companyName: z.string().trim().max(120).optional(),
     phone: z
@@ -169,7 +171,7 @@ export async function submitInquiry(prev: InquiryState, form: FormData): Promise
   const result = await handle(form)
   if (result.status !== "error") return result
   const keep = [
-    "name", "customerType", "companyName", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
+    "firstName", "lastName", "customerType", "companyName", "phone", "email", "postalCode", "preferredContact", "bestTime", "message", "consent",
     "addressLine", "addressUnit", "city", "province", "birthDate", "idOption", "idType", "idRegion", "idNumber",
     "idExpiry", "cardExpiry", "passportNumber", "passportExpiry", "nationality", "visaNumber", "visaExpiry",
     "lineOption", "simType", "iccid", "eid", "imei", "portNumber", "carrierChoice", "carrierOther",
@@ -204,7 +206,8 @@ async function handle(form: FormData): Promise<InquiryState> {
       "type",
       "planId",
       "dealTitle",
-      "name",
+      "firstName",
+      "lastName",
       "customerType",
       "companyName",
       "phone",
@@ -326,7 +329,10 @@ async function handle(form: FormData): Promise<InquiryState> {
       body: JSON.stringify({
         type: v.type,
         planId: v.type === "GENERAL" ? null : (v.planId ?? null),
-        name: v.name,
+        firstName: v.firstName,
+        lastName: v.lastName,
+        // Combined, for an admin still on the previous version during an update
+        name: fullName(v.firstName, v.lastName),
         customerType: v.customerType,
         companyName: v.customerType === "BUSINESS" ? v.companyName : null,
         suspectedBot,
