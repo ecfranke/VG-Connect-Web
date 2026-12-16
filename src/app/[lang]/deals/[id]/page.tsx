@@ -13,6 +13,11 @@ import { Dot } from "@/components/dot"
 import { LocalNav } from "@/components/local-nav"
 import { InternetPlanCard, MobilePlanCard } from "@/components/plan-cards"
 
+// Cached on first visit, like the rest of the site
+export function generateStaticParams() {
+  return []
+}
+
 type Props = { params: Promise<{ lang: string; id: string }> }
 
 async function load(id: string) {

@@ -9,6 +9,7 @@ import { money, speed } from "@/lib/format"
 import { pick, pickList } from "@/lib/i18n"
 
 import { Dot } from "./dot"
+import { FeatureList } from "./feature-list"
 
 type Tone = "light" | "dark"
 
@@ -95,22 +96,7 @@ function Badge({ text, tone }: { text: string; tone: Tone }) {
   )
 }
 
-function Feature({ text, className }: { text: string; className?: string }) {
-  return (
-    <li className={clsx("flex gap-2.5", className)}>
-      <svg viewBox="0 0 16 16" className="mt-[3px] size-3.5 shrink-0 text-[var(--success)]" aria-hidden>
-        <path d="M3 8.5 6.4 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span>{text}</span>
-    </li>
-  )
-}
-
-/**
- * Selling points. Phones show the first one and fold the rest into a native
- * <details> ("2 more"), which keeps a long plan list short and works without
- * JavaScript. From md up every point is listed.
- */
+/** Selling points, listed once (see FeatureList) */
 function Features({
   items,
   more,
@@ -122,58 +108,14 @@ function Features({
   all: (n: number) => string
   compact?: boolean
 }) {
-  if (!items.length) return null
-  const [first, ...rest] = items.slice(0, 4)
-  if (compact)
-    // Phones, list pages: every selling point behind one "3 features" row
-    return (
-      <>
-        <div className="border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43] max-md:hidden">
-          <ul className="grid gap-2">
-            {items.slice(0, 4).map((f) => (
-              <Feature key={f} text={f} />
-            ))}
-          </ul>
-        </div>
-        <details className="group border-t border-[var(--hairline)] text-[14px] leading-[1.43] md:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[var(--link)] [&::-webkit-details-marker]:hidden">
-            {all(Math.min(items.length, 4))}
-            <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" aria-hidden>
-              <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </summary>
-          <ul className="grid gap-2 pb-2">
-            {items.slice(0, 4).map((f) => (
-              <Feature key={f} text={f} />
-            ))}
-          </ul>
-        </details>
-      </>
-    )
+  const shown = items.slice(0, 4)
+  if (!shown.length) return null
   return (
-    <div className="border-t border-[var(--hairline)] pt-5 text-[14px] leading-[1.43]">
-      <ul className="grid gap-2">
-        <Feature text={first} />
-        {rest.map((f) => (
-          <Feature key={f} text={f} className="max-md:hidden" />
-        ))}
-      </ul>
-      {rest.length > 0 && (
-        <details className="group md:hidden">
-          <summary className="mt-2 flex min-h-11 cursor-pointer list-none items-center gap-1 text-[var(--link)] [&::-webkit-details-marker]:hidden">
-            {more(rest.length)}
-            <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" aria-hidden>
-              <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </summary>
-          <ul className="grid gap-2 pb-1">
-            {rest.map((f) => (
-              <Feature key={f} text={f} />
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+    <FeatureList
+      items={shown}
+      foldAll={compact}
+      label={compact ? all(shown.length) : more(shown.length - 1)}
+    />
   )
 }
 

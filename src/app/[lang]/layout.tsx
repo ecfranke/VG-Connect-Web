@@ -15,8 +15,15 @@ import { Footer } from "@/components/footer"
 import { GlobalNav } from "@/components/global-nav"
 import { RevealObserver } from "@/components/reveal"
 
-// Always render with fresh data; the catalog fetch itself is cached for 60 s.
-export const dynamic = "force-dynamic"
+// Pages without filters (home, deals, stores, contact) are cached and rebuilt
+// at most every 60 s, or right away when the admin saves a change (the
+// "catalog" tag). Pages that read the query string stay dynamic.
+export const revalidate = 60
+
+// Rendered on first visit (never at build time, when the admin may be down)
+export function generateStaticParams() {
+  return []
+}
 
 export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await props.params

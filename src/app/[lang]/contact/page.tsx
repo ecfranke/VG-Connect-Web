@@ -9,6 +9,9 @@ import { issueFormToken } from "@/lib/security"
 
 import { InquiryForm } from "@/components/inquiry-form"
 
+// The form carries a fresh anti-bot timestamp, so this page is never cached
+export const dynamic = "force-dynamic"
+
 export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const d = getDictionary((await props.params).lang as Locale)
   return { title: d.contact.title, description: d.contact.intro }
@@ -32,7 +35,7 @@ export default async function ContactPage(props: { params: Promise<{ lang: strin
             {settings.phone && (
               <div>
                 <h2 className="text-[14px] font-semibold text-[var(--text-2)]">{d.stores.call}</h2>
-                <a href={telHref(settings.phone)} className="type-title mt-1 block text-[var(--link)] hover:underline">
+                <a href={telHref(settings.phone)} className="type-title mt-1 flex min-h-11 items-center text-[var(--link)] hover:underline">
                   {settings.phone}
                 </a>
               </div>
@@ -40,7 +43,7 @@ export default async function ContactPage(props: { params: Promise<{ lang: strin
             {settings.email && (
               <div>
                 <h2 className="text-[14px] font-semibold text-[var(--text-2)]">{d.form.email}</h2>
-                <a href={`mailto:${settings.email}`} className="mt-1 block break-all text-[17px] text-[var(--link)] hover:underline">
+                <a href={`mailto:${settings.email}`} className="mt-1 flex min-h-11 items-center break-all text-[17px] text-[var(--link)] hover:underline">
                   {settings.email}
                 </a>
               </div>

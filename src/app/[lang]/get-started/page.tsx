@@ -9,6 +9,9 @@ import { issueFormToken } from "@/lib/security"
 import { InquiryForm } from "@/components/inquiry-form"
 import { SelectionSummary } from "@/components/selection-summary"
 
+// Reads the query string (filters / chosen plan), so it renders per request
+export const dynamic = "force-dynamic"
+
 export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const d = getDictionary((await props.params).lang as Locale)
   return { title: d.form.pageTitle, robots: { index: false } }

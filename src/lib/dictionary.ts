@@ -151,7 +151,7 @@ const en = {
   link: {
     pageTitle: "Confirm Your Order",
     headline: "Confirm your order.",
-    intro: "A member of our team set up this plan for you. Check the order, fill in your details and agree to the terms to send it.",
+    intro: "We’ve set up this plan for you. Check the order, fill in your details and agree to the terms to send it.",
     orderTitle: "Your order",
     noteTitle: "More details",
     validUntil: (time: string) => `This link works until ${time} and can be sent once.`,
@@ -472,7 +472,7 @@ const zh: Dictionary = {
   link: {
     pageTitle: "确认订单",
     headline: "确认你的订单。",
-    intro: "店员为你准备了这个套餐。请核对订单信息，填写资料并同意条款后提交。",
+    intro: "我们为你准备了这个套餐。请核对订单信息，填写资料并同意条款后提交。",
     orderTitle: "你的订单",
     noteTitle: "补充说明",
     validUntil: (time: string) => `链接在 ${time} 前有效，只能提交一次。`,

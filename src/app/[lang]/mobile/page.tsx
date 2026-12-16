@@ -12,6 +12,9 @@ import { FinePrint } from "@/components/fine-print"
 import { LocalNav } from "@/components/local-nav"
 import { MobilePlanCard } from "@/components/plan-cards"
 
+// Reads the query string (filters / chosen plan), so it renders per request
+export const dynamic = "force-dynamic"
+
 export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const d = getDictionary((await props.params).lang as Locale)
   return { title: d.plans.mobileTitle, description: d.plans.mobileIntro }
