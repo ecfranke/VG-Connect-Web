@@ -19,6 +19,7 @@ export function SelectionSummary({
   deal,
   carrier,
   order,
+  changeHref,
 }: {
   locale: Locale
   d: Dictionary
@@ -28,9 +29,11 @@ export function SelectionSummary({
   carrier?: Carrier
   /** Opened from a staff link: an order to confirm, not a choice to change */
   order?: { note: string | null; validUntil: string }
+  /** Where 「更换」 goes; defaults to the plan list */
+  changeHref?: string
 }) {
   const plan = mobile ?? internet
-  const browseHref = internet ? `/${locale}/internet` : `/${locale}/mobile`
+  const browseHref = changeHref ?? (internet ? `/${locale}/internet` : `/${locale}/mobile`)
 
   return (
     <aside aria-labelledby="sel-h" className="rounded-[18px] bg-[var(--tile)] p-7 md:sticky md:top-6">
@@ -69,6 +72,12 @@ export function SelectionSummary({
           {plan.promoPrice != null && (
             <p className="mt-1.5 text-[14px] text-[var(--text-2)]">
               <PromoNote price={plan.price} promoMonths={plan.promoMonths ?? null} locale={locale} d={d} />
+            </p>
+          )}
+          {deal && (
+            <p className="mt-5 rounded-xl bg-[var(--bg-alt)] px-4 py-3 text-[14px] leading-[1.43]">
+              <span className="font-semibold">{d.deals.applied}</span>
+              <span className="text-[var(--text-2)]"> · {pick(deal.titleEn, deal.titleZh, locale)}</span>
             </p>
           )}
           <ul className="mt-5 grid gap-1.5 border-t border-[var(--hairline)] pt-5 text-[14px]">

@@ -71,6 +71,31 @@ export type Promotion = {
   startsAt: string | null
   endsAt: string | null
   featured: boolean
+  /** Plans this deal points at; empty = a standalone deal */
+  mobilePlanIds?: string[]
+  internetPlanIds?: string[]
+}
+
+export type DealPlans = { mobile: MobilePlan[]; internet: InternetPlan[]; count: number }
+
+/** The deal's plans that are currently published (draft / removed ones drop out) */
+export function dealPlans(deal: Promotion, catalog: Pick<Catalog, "mobilePlans" | "internetPlans">): DealPlans {
+  const m = new Set(deal.mobilePlanIds ?? [])
+  const i = new Set(deal.internetPlanIds ?? [])
+  const mobile = catalog.mobilePlans.filter((p) => m.has(p.id))
+  const internet = catalog.internetPlans.filter((p) => i.has(p.id))
+  return { mobile, internet, count: mobile.length + internet.length }
+}
+
+/** Where a deal's main button goes */
+export function dealHref(deal: Promotion, plans: DealPlans, locale: string) {
+  if (plans.count === 1) {
+    const [type, plan] = plans.mobile[0] ? ["mobile", plans.mobile[0]] : ["internet", plans.internet[0]]
+    return `/${locale}/get-started?type=${type}&plan=${plan.id}&deal=${deal.id}`
+  }
+  if (plans.count > 1) return `/${locale}/deals/${deal.id}`
+  const type = deal.category === "internet" ? "internet" : deal.category === "bundle" ? "general" : "mobile"
+  return `/${locale}/get-started?type=${type}&deal=${deal.id}`
 }
 
 export type Store = {

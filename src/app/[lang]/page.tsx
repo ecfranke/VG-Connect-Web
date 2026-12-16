@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import type { Locale } from "@/lib/i18n"
 
-import { byInternetOrder, byMobileOrder, carrierMap, getCatalog } from "@/lib/catalog"
+import { byInternetOrder, byMobileOrder, carrierMap, dealPlans, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { telHref } from "@/lib/format"
 import { pick } from "@/lib/i18n"
@@ -157,6 +157,7 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
                   carrier={deal.carrierId ? carriers.get(deal.carrierId) : undefined}
                   locale={locale}
                   d={d}
+                  plans={dealPlans(deal, catalog)}
                   size={deals.length % 2 === 1 && i === 0 ? "full" : "half"}
                 />
               </div>

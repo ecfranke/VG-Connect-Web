@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n"
 import type { Metadata } from "next"
 
-import { carrierMap, getCatalog } from "@/lib/catalog"
+import { carrierMap, dealPlans, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 
 import { DealTile } from "@/components/deal-tile"
@@ -40,6 +40,7 @@ export default async function DealsPage(props: { params: Promise<{ lang: string 
                   carrier={deal.carrierId ? carriers.get(deal.carrierId) : undefined}
                   locale={locale}
                   d={d}
+                  plans={dealPlans(deal, catalog)}
                   size={full ? "full" : "half"}
                 />
               </div>

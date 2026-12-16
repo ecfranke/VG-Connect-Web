@@ -203,6 +203,7 @@ export function MobilePlanCard({
   d,
   className,
   compact,
+  dealId,
 }: {
   plan: MobilePlan
   carrier?: Carrier
@@ -211,6 +212,8 @@ export function MobilePlanCard({
   className?: string
   /** Plan list pages: a shorter card on phones (desktop unchanged) */
   compact?: boolean
+  /** Chosen from a deal's page: carry the deal into the form */
+  dealId?: string
 }) {
   const badge = pick(plan.badgeEn, plan.badgeZh, locale)
   const title = withoutCarrier(pick(plan.titleEn, plan.titleZh, locale), carrier)
@@ -269,7 +272,7 @@ export function MobilePlanCard({
 
       <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
         <Link
-          href={`/${locale}/get-started?type=mobile&plan=${plan.id}`}
+          href={`/${locale}/get-started?type=mobile&plan=${plan.id}${dealId ? `&deal=${dealId}` : ""}`}
           className="btn btn-primary w-full"
           aria-describedby={`p-${plan.id}`}
         >
@@ -288,6 +291,7 @@ export function InternetPlanCard({
   tone = "light",
   className,
   compact,
+  dealId,
 }: {
   plan: InternetPlan
   carrier?: Carrier
@@ -297,6 +301,8 @@ export function InternetPlanCard({
   className?: string
   /** Plan list pages: a shorter card on phones (desktop unchanged) */
   compact?: boolean
+  /** Chosen from a deal's page: carry the deal into the form */
+  dealId?: string
 }) {
   const down = speed(plan.downloadMbps)
   const up = speed(plan.uploadMbps)
@@ -359,7 +365,7 @@ export function InternetPlanCard({
 
       <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
         <Link
-          href={`/${locale}/get-started?type=internet&plan=${plan.id}`}
+          href={`/${locale}/get-started?type=internet&plan=${plan.id}${dealId ? `&deal=${dealId}` : ""}`}
           className="btn btn-primary w-full"
           aria-describedby={`i-${plan.id}`}
         >

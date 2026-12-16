@@ -1,11 +1,12 @@
 import Link from "next/link"
 import clsx from "clsx"
 
-import type { Carrier, Promotion } from "@/lib/catalog"
+import type { Carrier, DealPlans, Promotion } from "@/lib/catalog"
 import type { Dictionary } from "@/lib/dictionary"
 import type { Locale } from "@/lib/i18n"
 
-import { date } from "@/lib/format"
+import { dealHref } from "@/lib/catalog"
+import { date, money, speed } from "@/lib/format"
 import { pick } from "@/lib/i18n"
 
 import { Dot } from "./dot"
@@ -21,19 +22,28 @@ export function DealTile({
   locale,
   d,
   size = "half",
+  plans,
 }: {
   deal: Promotion
   carrier?: Carrier
   locale: Locale
   d: Dictionary
   size?: "half" | "full"
+  /** Published plans the deal points at (see dealPlans) */
+  plans?: DealPlans
 }) {
-  const type = deal.category === "internet" ? "internet" : deal.category === "bundle" ? "general" : "mobile"
-  const cta = pick(deal.ctaLabelEn, deal.ctaLabelZh, locale) || d.deals.cta
+  const linked = plans && plans.count > 0 ? plans : undefined
+  const cta = pick(deal.ctaLabelEn, deal.ctaLabelZh, locale) || (linked ? d.deals.ctaPlans : d.deals.cta)
+  const href = dealHref(deal, plans ?? { mobile: [], internet: [], count: 0 }, locale)
   const body = pick(deal.bodyEn, deal.bodyZh, locale)
   const listHref = deal.category === "internet" ? `/${locale}/internet` : `/${locale}/mobile`
-  const highlight = pick(deal.highlightEn ?? null, deal.highlightZh ?? null, locale)
-  const highlightNote = pick(deal.highlightNoteEn ?? null, deal.highlightNoteZh ?? null, locale)
+  const typed = pick(deal.highlightEn ?? null, deal.highlightZh ?? null, locale)
+  const typedNote = pick(deal.highlightNoteEn ?? null, deal.highlightNoteZh ?? null, locale)
+  // No big text typed in: show the linked plan's price ("$35/mo." or "$35/月起")
+  const auto = !typed && linked ? autoHighlight(linked, locale, d) : undefined
+  const highlight = typed || auto
+  // The caption belongs to its big text: an auto price gets its own caption
+  const highlightNote = auto ? auto.note : typedNote
 
   return (
     <article
@@ -65,7 +75,7 @@ export function DealTile({
       )}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
         <Link
-          href={`/${locale}/get-started?type=${type}&deal=${deal.id}`}
+          href={href}
           className={clsx("btn", deal.theme === "accent" ? "bg-white text-[#0066cc] hover:bg-[#f5f5f7]" : "btn-primary")}
         >
           {cta}
@@ -80,7 +90,15 @@ export function DealTile({
       {highlight && (
         <div className="my-auto py-10">
           <p className="headline-keep text-[clamp(40px,12vw,56px)] font-semibold leading-[1.05] tracking-[-0.03em] tabular-nums md:text-[72px]">
-            {highlight}
+            {auto ? (
+              <>
+                {auto.prefix && <span className="text-[0.4em] tracking-[-0.01em]">{auto.prefix}</span>}
+                {auto.price}
+                <span className="text-[0.4em] tracking-[-0.01em]">{auto.suffix}</span>
+              </>
+            ) : (
+              typed
+            )}
           </p>
           {highlightNote && <p className="mt-2 text-[17px] text-[var(--text-2)]">{highlightNote}</p>}
         </div>
@@ -93,4 +111,25 @@ export function DealTile({
       )}
     </article>
   )
+}
+
+function autoHighlight(plans: DealPlans, locale: Locale, d: Dictionary) {
+  const all = [...plans.mobile, ...plans.internet]
+  const low = Math.min(...all.map((p) => p.promoPrice ?? p.price))
+  if (plans.count > 1)
+    return {
+      prefix: d.deals.fromPrefix,
+      price: money(low, locale),
+      suffix: d.deals.fromSuffix,
+      note: d.deals.planCount(plans.count),
+    }
+  const m = plans.mobile[0]
+  const i = plans.internet[0]
+  const note = m
+    ? `${pick(m.dataEn, m.dataZh, locale)} · ${m.network}`
+    : (() => {
+        const s = speed(i.downloadMbps)
+        return `${s.value} ${s.unit} · ${d.plans.tech[i.technology]}`
+      })()
+  return { prefix: "", price: money(low, locale), suffix: d.plans.perMonth, note }
 }

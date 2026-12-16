@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n"
 import type { Metadata } from "next"
 
-import { carrierMap, getCatalog } from "@/lib/catalog"
+import { carrierMap, dealPlans, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { pick } from "@/lib/i18n"
 import { issueFormToken } from "@/lib/security"
@@ -29,6 +29,12 @@ export default async function GetStartedPage(props: {
   const internet = sp.type === "internet" ? catalog.internetPlans.find((p) => p.id === sp.plan) : undefined
   const deal = catalog.promotions.find((p) => p.id === sp.deal)
   const plan = mobile ?? internet
+  // Picked from a deal with several plans: 「更换」 goes back to that deal's plans
+  const fromDeal = deal && plan ? dealPlans(deal, catalog) : undefined
+  const changeHref =
+    deal && fromDeal && fromDeal.count > 1 && [...fromDeal.mobile, ...fromDeal.internet].some((p) => p.id === plan?.id)
+      ? `/${locale}/deals/${deal.id}`
+      : undefined
 
   const type: "MOBILE" | "INTERNET" | "GENERAL" = internet || sp.type === "internet"
     ? "INTERNET"
@@ -61,6 +67,7 @@ export default async function GetStartedPage(props: {
               mobile={mobile}
               internet={internet}
               deal={deal}
+              changeHref={changeHref}
               carrier={plan ? carriers.get(plan.carrierId) : deal?.carrierId ? carriers.get(deal.carrierId) : undefined}
             />
           </div>
