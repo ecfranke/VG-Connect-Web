@@ -34,21 +34,9 @@ export function SelectionSummary({
 }) {
   const plan = mobile ?? internet
   const browseHref = changeHref ?? (internet ? `/${locale}/internet` : `/${locale}/mobile`)
+  const title = order ? d.link.orderTitle : d.form.selected
 
-  return (
-    <aside aria-labelledby="sel-h" className="rounded-[18px] bg-[var(--tile)] p-7 md:sticky md:top-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="sel-h" className="text-[14px] font-semibold text-[var(--text-2)]">
-          {order ? d.link.orderTitle : d.form.selected}
-        </h2>
-        {(plan || deal) && !order && (
-          <Link href={browseHref} className="relative text-[14px] text-[var(--link)] before:absolute before:-inset-x-3 before:-inset-y-3 before:content-[''] hover:underline">
-            {d.form.change}
-          </Link>
-        )}
-      </div>
-
-      {plan ? (
+  const planDetails = plan ? (
         <div className="mt-4">
           {carrier && (
             <p className="flex items-center gap-2 text-[14px] font-semibold">
@@ -102,6 +90,79 @@ export function SelectionSummary({
           )}
           {order && <p className="mt-5 text-[12px] text-[var(--text-2)]">{order.validUntil}</p>}
         </div>
+  ) : null
+
+  // Phones, like the Apple Store's bag: one row with the plan and price that
+  // opens to the full summary, so the form starts on the first screen. A
+  // customer link (an order to confirm) opens already expanded.
+  if (plan && planDetails)
+    return (
+      <>
+        <details open={!!order} className="group rounded-[18px] bg-[var(--tile)] md:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12px] font-semibold text-[var(--text-2)]">{title}</span>
+              <span className="mt-0.5 flex items-center gap-2 text-[17px] font-semibold">
+                {carrier && <Dot color={carrier.brandColor} className="size-2.5 shrink-0" />}
+                <span className="truncate">{pick(plan.titleEn, plan.titleZh, locale)}</span>
+              </span>
+            </span>
+            <span className="shrink-0 text-end">
+              <span className="block text-[17px] font-semibold tabular-nums">
+                {money(plan.promoPrice ?? plan.price, locale)}
+                <span className="text-[14px] font-normal text-[var(--text-2)]">{d.plans.perMonth}</span>
+              </span>
+              <span className="mt-0.5 flex items-center justify-end gap-1 text-[12px] text-[var(--link)]">
+                <span className="group-open:hidden">{d.form.showSummary}</span>
+                <span className="hidden group-open:inline">{d.form.hideSummary}</span>
+                <svg viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" aria-hidden>
+                  <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-[var(--hairline)] px-5 pb-6">
+            {!order && (
+              <p className="pt-4 text-end">
+                <Link href={browseHref} className="text-[14px] text-[var(--link)] hover:underline">
+                  {d.form.change}
+                </Link>
+              </p>
+            )}
+            {planDetails}
+          </div>
+        </details>
+        <aside aria-labelledby="sel-h" className="hidden rounded-[18px] bg-[var(--tile)] p-7 md:sticky md:top-6 md:block">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="sel-h" className="text-[14px] font-semibold text-[var(--text-2)]">
+              {title}
+            </h2>
+            {!order && (
+              <Link href={browseHref} className="relative text-[14px] text-[var(--link)] before:absolute before:-inset-x-3 before:-inset-y-3 before:content-[''] hover:underline">
+                {d.form.change}
+              </Link>
+            )}
+          </div>
+          {planDetails}
+        </aside>
+      </>
+    )
+
+  return (
+    <aside aria-labelledby="sel-h" className="rounded-[18px] bg-[var(--tile)] p-7 md:sticky md:top-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="sel-h" className="text-[14px] font-semibold text-[var(--text-2)]">
+          {order ? d.link.orderTitle : d.form.selected}
+        </h2>
+        {(plan || deal) && !order && (
+          <Link href={browseHref} className="relative text-[14px] text-[var(--link)] before:absolute before:-inset-x-3 before:-inset-y-3 before:content-[''] hover:underline">
+            {d.form.change}
+          </Link>
+        )}
+      </div>
+
+      {plan ? (
+        planDetails
       ) : deal ? (
         <div className="mt-4">
           <p className="type-title">{pick(deal.titleEn, deal.titleZh, locale)}</p>

@@ -49,6 +49,9 @@ export default async function DealPage(props: Props) {
   const carrier = deal.carrierId ? carriers.get(deal.carrierId) : undefined
   const plans = dealPlans(deal, catalog)
   const body = pick(deal.bodyEn, deal.bodyZh, locale)
+  // The deal's big text ("$20 off") — the point of the deal, so it leads here too
+  const highlight = pick(deal.highlightEn ?? null, deal.highlightZh ?? null, locale)
+  const highlightNote = pick(deal.highlightNoteEn ?? null, deal.highlightNoteZh ?? null, locale)
 
   return (
     <>
@@ -75,8 +78,16 @@ export default async function DealPage(props: Props) {
             {pick(deal.subtitleEn, deal.subtitleZh, locale)}
           </p>
         )}
+        {highlight && (
+          <div className="mt-8 md:mt-10">
+            <p className="headline-keep text-[clamp(48px,14vw,64px)] font-semibold leading-[1.05] tracking-[-0.03em] tabular-nums md:text-[80px]">
+              {highlight}
+            </p>
+            {highlightNote && <p className="mt-2 text-[17px] text-[var(--text-2)] md:text-[21px]">{highlightNote}</p>}
+          </div>
+        )}
         {(body || deal.endsAt) && (
-          <p className="mx-auto mt-6 max-w-[60ch] text-[14px] leading-[1.43] text-[var(--text-2)]">
+          <p className="mx-auto mt-8 max-w-[60ch] text-[14px] leading-[1.43] text-[var(--text-2)]">
             {deal.endsAt && <span>{d.deals.ends(date(deal.endsAt, locale))}. </span>}
             {body}
           </p>

@@ -43,3 +43,11 @@ export function simFees(
     p.esimFee ? `eSIM ${money(p.esimFee, locale)}` : null,
   ].filter((s): s is string => s != null)
 }
+
+/** "Mon–Fri 10–8 · Sat 10–6 · Sun 12–5" → one entry per line */
+export function hourLines(text: string) {
+  return text
+    .split(/\s*[·•|]\s*|\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}

@@ -186,7 +186,7 @@ export function MobilePlanCard({
               compact && "max-md:min-w-0 max-md:text-[32px]"
             )}
           >
-            {pick(plan.dataEn, plan.dataZh, locale)}
+            <DataAmount text={pick(plan.dataEn, plan.dataZh, locale)} />
           </p>
           {compact && <PriceCompact {...plan} locale={locale} d={d} />}
         </div>
@@ -369,5 +369,20 @@ export function SimFeeNote({
         </span>
       ))}
     </p>
+  )
+}
+
+/**
+ * "160 GB 无限": the amount stays big, the words after it are set smaller and
+ * kept whole, so a narrow card wraps "无限" as one piece instead of "无 / 限".
+ */
+function DataAmount({ text }: { text: string }) {
+  const m = /^(\d[\d.,]*\s*[A-Za-z]{1,3})\s+(.+)$/.exec(text.trim())
+  if (!m) return <span className="headline-keep">{text}</span>
+  return (
+    <>
+      <span className="whitespace-nowrap">{m[1]}</span>{" "}
+      <span className="inline-block whitespace-nowrap text-[0.5em] tracking-[-0.01em]">{m[2]}</span>
+    </>
   )
 }

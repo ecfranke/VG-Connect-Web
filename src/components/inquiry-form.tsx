@@ -228,8 +228,9 @@ export function InquiryForm({ locale, d, token, type, planId, dealTitle, billing
             error={bad.has("companyName") ? t.errors.companyName : undefined}
           />
         )}
-        {/* Chinese: 姓 then 名; English: First then Last (in reading and tab order) */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        {/* Chinese: 姓 then 名; English: First then Last (in reading and tab order).
+            Both are short, so they share a row on phones too */}
+        <div className="grid grid-cols-2 items-start gap-3">
           {(locale === "zh" ? (["lastName", "firstName"] as const) : (["firstName", "lastName"] as const)).map((k) => (
             <Field
               key={k}

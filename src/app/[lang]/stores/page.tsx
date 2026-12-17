@@ -6,7 +6,7 @@ import type { Metadata } from "next"
 
 import { getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
-import { telHref } from "@/lib/format"
+import { telHref, hourLines } from "@/lib/format"
 import { pick } from "@/lib/i18n"
 
 export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -66,7 +66,11 @@ export default async function StoresPage(props: { params: Promise<{ lang: string
                         {hours && (
                           <div>
                             <h3 className="text-[14px] font-semibold text-[var(--text-2)]">{d.stores.hours}</h3>
-                            <p className="mt-1 whitespace-pre-line text-[17px]">{hours}</p>
+                            <ul className="mt-1 text-[17px] tabular-nums">
+                              {hourLines(hours).map((h) => (
+                                <li key={h}>{h}</li>
+                              ))}
+                            </ul>
                           </div>
                         )}
                       </div>

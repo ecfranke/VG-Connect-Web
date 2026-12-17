@@ -343,7 +343,11 @@ body {
 /* CJK headlines: break at spaces and punctuation, never in the middle of a
    word ("家庭网络 + 手 / 机" → "家庭网络 + / 手机"). overflow-wrap is the safety
    net for a very long run with no break opportunity. */
-.headline-keep:lang(zh) {
+.headline-keep:lang(zh),
+:lang(zh) :is(.type-hero, .type-headline, .type-title) {
+  /* Chinese headlines break only where the copy allows (a zero-width space
+     in the dictionary, or a space), e.g. 「找到适合你的 / 手机套餐。」, and
+     fall back to any point only when a line can't fit at all */
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

@@ -171,12 +171,19 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
         <h2 id="h-why" className="type-headline tracking-display reveal mb-10 md:mb-14">
           {d.home.whyTitle}
         </h2>
-        <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Phones: icon beside the text, so the four reasons take one screen */}
+        <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-4">
           {d.home.why.map((item, i) => (
-            <li key={item.title} className="reveal" style={{ transitionDelay: `${i * 80}ms` }}>
-              <WhyIcon index={i} />
-              <h3 className="mt-4 text-[21px] font-semibold leading-[1.19]">{item.title}</h3>
-              <p className="mt-2 text-[17px] text-[var(--text-2)]">{item.body}</p>
+            <li
+              key={item.title}
+              className="reveal max-sm:grid max-sm:grid-cols-[40px_1fr] max-sm:gap-x-4"
+              style={{ transitionDelay: `${i * 80}ms` }}
+            >
+              <span className="max-sm:row-span-2 max-sm:pt-0.5">
+                <WhyIcon index={i} />
+              </span>
+              <h3 className="text-[21px] font-semibold leading-[1.19] sm:mt-4">{item.title}</h3>
+              <p className="mt-1 text-[17px] text-[var(--text-2)] sm:mt-2">{item.body}</p>
             </li>
           ))}
         </ul>

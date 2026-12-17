@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 
 import { getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
-import { telHref } from "@/lib/format"
+import { telHref, hourLines } from "@/lib/format"
 import { pick } from "@/lib/i18n"
 import { issueFormToken } from "@/lib/security"
 
@@ -55,7 +55,11 @@ export default async function ContactPage(props: { params: Promise<{ lang: strin
                   {s.address}, {s.city} {s.province}
                 </p>
                 {s.hoursEn && (
-                  <p className="mt-1 text-[14px] text-[var(--text-2)]">{pick(s.hoursEn, s.hoursZh, locale)}</p>
+                  <ul className="mt-1 text-[14px] tabular-nums text-[var(--text-2)]">
+                    {hourLines(pick(s.hoursEn, s.hoursZh, locale)).map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
                 )}
               </div>
             ))}

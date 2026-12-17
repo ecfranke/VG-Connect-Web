@@ -53,7 +53,8 @@ export function Footer({
   return (
     <footer className="bg-[var(--bg-alt)] text-[12px] leading-[1.34] text-[var(--text-2)]">
       <div className="mx-auto max-w-[980px] px-[22px] pb-5 pt-4">
-        <div className="border-b border-[var(--border)] pb-4 pt-2">
+        {/* Fine print: a readable measure (~70 characters) and looser leading */}
+        <div className="border-b border-[var(--border)] pb-4 pt-2 [&>p]:max-w-[72ch] [&>p]:leading-[1.5]">
           {/* The owner's own footer text often already states the currency/tax
               rule — don't print that sentence twice. */}
           <p>
