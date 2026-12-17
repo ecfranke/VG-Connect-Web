@@ -124,6 +124,11 @@ export type SiteSettings = {
   email: string | null
   disclaimerEn: string | null
   disclaimerZh: string | null
+  /** Home page texts changed in the admin (官网文案); missing = default */
+  homeCopy?: {
+    zh?: Record<string, string>
+    en?: Record<string, string>
+  } | null
 }
 
 export type Catalog = {

@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import type { Locale } from "@/lib/i18n"
 
+import { homeCopy } from "@/lib/home-copy"
 import { byInternetOrder, byMobileOrder, carrierMap, dealPlans, getCatalog } from "@/lib/catalog"
 import { getDictionary } from "@/lib/dictionary"
 import { telHref } from "@/lib/format"
@@ -34,33 +35,35 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
     return (f.length ? f : catalog.promotions).slice(0, 4)
   })()
   const store = catalog.stores[0]
-  const [titleA, titleB] = d.home.title.split("\n")
+  // Marketing copy from 「官网文案」 in the admin, else the defaults
+  const home = homeCopy(d, catalog.settings, locale)
 
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <section className="overflow-hidden px-[22px] pb-16 pt-14 text-center md:pb-24 md:pt-20">
-        <p className="type-eyebrow text-[var(--text-2)]">{d.home.eyebrow}</p>
-        <h1 className="type-hero tracking-display mx-auto mt-3 max-w-[16ch]">
-          {titleA}
-          <br />
-          <span className="text-[var(--text-2)]">{titleB}</span>
+        <p className="type-eyebrow text-[var(--text-2)]">{home.eyebrow}</p>
+        {/* One headline in two tones; the browser picks the line break */}
+        <h1 className="type-hero tracking-display mx-auto mt-3 max-w-[16ch] text-balance">
+          {home.titleA}
+          {locale === "en" && " "}
+          <span className="text-[var(--text-2)]">{home.titleB}</span>
         </h1>
-        <p className="type-intro mx-auto mt-5 max-w-[40ch] text-balance text-[var(--text-2)]">{d.home.intro}</p>
+        <p className="type-intro mx-auto mt-5 max-w-[40ch] text-balance text-[var(--text-2)]">{home.intro}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
           <Link href={`${base}/mobile`} className="btn btn-primary">
-            {d.home.ctaMobile}
+            {home.ctaMobile}
           </Link>
           <Link href={`${base}/internet`} className="btn btn-secondary">
-            {d.home.ctaInternet}
+            {home.ctaInternet}
           </Link>
         </div>
 
         {/* Signature: the carrier lineup — every brand on one counter */}
         {catalog.carriers.length > 0 && (
-          <nav aria-label={d.home.lineupLabel} className="reveal mx-auto mt-16 max-w-[1180px] md:mt-20">
+          <nav aria-label={home.lineupLabel} className="reveal mx-auto mt-16 max-w-[1180px] md:mt-20">
             <h2 className="mb-6 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text-2)]">
-              {d.home.lineupLabel}
+              {home.lineupLabel}
             </h2>
             <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-4 md:gap-x-9">
               {catalog.carriers.map((c) => (
@@ -90,13 +93,13 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
         <section aria-labelledby="h-mobile" className="bg-[var(--bg-alt)] py-16 md:py-24">
           <div className="reveal mx-auto mb-8 flex max-w-[980px] flex-col gap-3 px-[22px] sm:flex-row sm:items-end sm:justify-between">
             <h2 id="h-mobile" className="type-headline tracking-display">
-              {d.home.featuredTitle}
+              {home.featuredTitle}
             </h2>
             <Link href={`${base}/mobile`} className="link-arrow shrink-0 text-[17px]">
-              {d.home.featuredLink}
+              {home.featuredLink}
             </Link>
           </div>
-          <Gallery label={d.home.featuredTitle} previous={d.a11y.previous} next={d.a11y.next}>
+          <Gallery label={home.featuredTitle} previous={d.a11y.previous} next={d.a11y.next}>
             {featuredMobile.map((p) => (
               <li key={p.id}>
                 <MobilePlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} />
@@ -114,16 +117,16 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
         >
           <div className="reveal mx-auto mb-8 max-w-[980px] px-[22px]">
             <h2 id="h-internet" className="type-headline tracking-display">
-              {d.home.internetTitle}
+              {home.internetTitle}
             </h2>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <p className="type-intro max-w-[40ch] text-[var(--text-2)]">{d.home.internetIntro}</p>
+              <p className="type-intro max-w-[40ch] text-[var(--text-2)]">{home.internetIntro}</p>
               <Link href={`${base}/internet`} className="link-arrow shrink-0 text-[17px]">
-                {d.home.internetLink}
+                {home.internetLink}
               </Link>
             </div>
           </div>
-          <Gallery label={d.home.internetTitle} previous={d.a11y.previous} next={d.a11y.next} tone="dark">
+          <Gallery label={home.internetTitle} previous={d.a11y.previous} next={d.a11y.next} tone="dark">
             {featuredInternet.map((p) => (
               <li key={p.id}>
                 <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} tone="dark" />
@@ -138,10 +141,10 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
         <section aria-labelledby="h-deals" className="pt-16 md:pt-24">
           <div className="reveal mx-auto mb-8 flex max-w-[980px] flex-col gap-3 px-[22px] sm:flex-row sm:items-end sm:justify-between">
             <h2 id="h-deals" className="type-headline tracking-display">
-              {d.home.dealsTitle}
+              {home.dealsTitle}
             </h2>
             <Link href={`${base}/deals`} className="link-arrow shrink-0 text-[17px]">
-              {d.home.dealsLink}
+              {home.dealsLink}
             </Link>
           </div>
           <div className="mx-auto grid max-w-[980px] gap-3 px-[22px] md:grid-cols-2">
@@ -169,11 +172,11 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
       {/* ── Why us ──────────────────────────────────────────────────────── */}
       <section aria-labelledby="h-why" className="mx-auto max-w-[980px] px-[22px] py-16 md:py-24">
         <h2 id="h-why" className="type-headline tracking-display reveal mb-10 md:mb-14">
-          {d.home.whyTitle}
+          {home.whyTitle}
         </h2>
         {/* Phones: icon beside the text, so the four reasons take one screen */}
         <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-4">
-          {d.home.why.map((item, i) => (
+          {home.why.map((item, i) => (
             <li
               key={item.title}
               className="reveal max-sm:grid max-sm:grid-cols-[40px_1fr] max-sm:gap-x-4"
@@ -193,7 +196,7 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
       {store && (
         <section aria-labelledby="h-visit" className="bg-[var(--bg-alt)] px-[22px] py-16 text-center md:py-24">
           <h2 id="h-visit" className="type-headline tracking-display reveal">
-            {d.home.visitTitle}
+            {home.visitTitle}
           </h2>
           <div className="reveal mx-auto mt-6 max-w-[42ch]">
             <p className="type-intro">{pick(store.nameEn, store.nameZh, locale)}</p>
@@ -205,7 +208,7 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
             )}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
               <Link href={`${base}/stores`} className="btn btn-primary">
-                {d.home.visitLink}
+                {home.visitLink}
               </Link>
               {store.phone && (
                 <a href={telHref(store.phone)} className="link-arrow text-[17px]">
