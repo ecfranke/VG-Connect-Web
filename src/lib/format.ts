@@ -31,3 +31,15 @@ export function telHref(phone: string) {
   const digits = phone.replace(/\D/g, "")
   return `tel:+${digits.length === 10 ? `1${digits}` : digits}`
 }
+
+/** ["Physical SIM $25", "eSIM $10"] — empty when the plan charges no SIM fee */
+export function simFees(
+  p: { simFee?: number | null; esimFee?: number | null },
+  locale: Locale,
+  physical: string
+) {
+  return [
+    p.simFee ? `${physical} ${money(p.simFee, locale)}` : null,
+    p.esimFee ? `eSIM ${money(p.esimFee, locale)}` : null,
+  ].filter((s): s is string => s != null)
+}

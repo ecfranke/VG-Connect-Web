@@ -22,6 +22,8 @@ export type CustomerLink = {
     promoPrice: number | null
     promoMonths: number | null
     contractMonths: number | null
+    simFee?: number | null
+    esimFee?: number | null
     note: string | null
   }
   terms: string

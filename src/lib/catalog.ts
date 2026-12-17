@@ -40,6 +40,9 @@ export type MobilePlan = PlanBase & {
   dataZh: string | null
   network: string
   paymentOption: "BYOD" | "FINANCING" | "PREPAID"
+  /** One-time SIM card fees (null = none; the admin already applied the carrier default) */
+  simFee?: number | null
+  esimFee?: number | null
 }
 
 export type InternetPlan = PlanBase & {

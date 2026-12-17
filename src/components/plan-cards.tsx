@@ -5,7 +5,7 @@ import type { Carrier, InternetPlan, MobilePlan } from "@/lib/catalog"
 import type { Dictionary } from "@/lib/dictionary"
 import type { Locale } from "@/lib/i18n"
 
-import { money, speed } from "@/lib/format"
+import { money, simFees, speed } from "@/lib/format"
 import { pick, pickList } from "@/lib/i18n"
 
 import { Dot } from "./dot"
@@ -205,6 +205,8 @@ export function MobilePlanCard({
         <Price {...plan} locale={locale} d={d} />
       </div>
 
+      <SimFeeNote plan={plan} locale={locale} d={d} className={clsx("-mt-3", compact && "max-md:-mt-2")} />
+
       <Features
         items={pickList(plan.featuresEn, plan.featuresZh, locale)}
         more={d.plans.moreFeatures}
@@ -339,5 +341,33 @@ export function PromoNote({
     <>
       {d.plans.originalPrice} <s>{`${money(price, locale)}${d.plans.perMonth}`}</s>
     </>
+  )
+}
+
+/** "SIM 卡费（一次性） 实体 SIM $25 · eSIM $10" — nothing when there's no fee */
+export function SimFeeNote({
+  plan,
+  locale,
+  d,
+  className,
+}: {
+  plan: { simFee?: number | null; esimFee?: number | null }
+  locale: Locale
+  d: Dictionary
+  className?: string
+}) {
+  const fees = simFees(plan, locale, d.plans.simPhysical)
+  if (!fees.length) return null
+  // Each price stays in one piece; a narrow card wraps between them
+  return (
+    <p className={clsx("text-[14px] leading-[1.43] text-[var(--text-2)] tabular-nums", className)}>
+      <span className="font-medium text-[var(--text)]">{d.plans.simFee}</span>{" "}
+      {fees.map((f, i) => (
+        <span key={f} className="whitespace-nowrap">
+          {f}
+          {i < fees.length - 1 && " · "}
+        </span>
+      ))}
+    </p>
   )
 }

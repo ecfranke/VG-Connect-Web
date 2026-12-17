@@ -8,7 +8,7 @@ import { money, speed } from "@/lib/format"
 import { pick, pickList } from "@/lib/i18n"
 
 import { Dot } from "./dot"
-import { PromoNote } from "./plan-cards"
+import { PromoNote, SimFeeNote } from "./plan-cards"
 
 /** Sticky summary card beside the form, like Apple's "Your bag" summary. */
 export function SelectionSummary({
@@ -74,6 +74,7 @@ export function SelectionSummary({
               <PromoNote price={plan.price} promoMonths={plan.promoMonths ?? null} locale={locale} d={d} />
             </p>
           )}
+          {mobile && <SimFeeNote plan={mobile} locale={locale} d={d} className="mt-1.5" />}
           {deal && (
             <p className="mt-5 rounded-xl bg-[var(--bg-alt)] px-4 py-3 text-[14px] leading-[1.43]">
               <span className="font-semibold">{d.deals.applied}</span>
