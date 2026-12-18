@@ -198,7 +198,7 @@ async function handle(form: FormData): Promise<InquiryState> {
 
   // 3. A generous cap on attempts of any kind, so the form can't be hammered
   const ip = await clientIp()
-  if (!rateLimit(`try:${ip}`, 30, 10 * 60_000)) return { status: "error", error: "rate" }
+  if (!(await rateLimit(`try:${ip}`, 30, 10 * 60_000))) return { status: "error", error: "rate" }
 
   // 4. Validate first — a typo must not use up one of the customer's 3 sends
   const raw = Object.fromEntries(
@@ -307,9 +307,9 @@ async function handle(form: FormData): Promise<InquiryState> {
   //    A staff link is its own permission (the admin rejects a bad one).
   if (
     !linkToken &&
-    (!rateLimit(`ip10:${ip}`, 3, 10 * 60_000) ||
-    !rateLimit(`ipday:${ip}`, 10, 24 * 60 * 60_000) ||
-    !rateLimit("global", 60, 10 * 60_000))
+    (!(await rateLimit(`ip10:${ip}`, 3, 10 * 60_000)) ||
+    !(await rateLimit(`ipday:${ip}`, 10, 24 * 60 * 60_000)) ||
+    !(await rateLimit("global", 60, 10 * 60_000)))
   ) {
     return { status: "error", error: "rate" }
   }

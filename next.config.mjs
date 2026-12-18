@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url"
+
 /** @type {import('next').NextConfig} */
 
 const isDev = process.env.NODE_ENV === "development"
@@ -46,6 +48,15 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
+  // Several workers (WORKERS in .env) share one cache on disk, so changing the
+  // catalog in the admin refreshes every worker, not just one. See
+  // cache-handler.mjs. No in-memory copy per worker.
+  ...(isDev
+    ? {}
+    : {
+        cacheHandler: fileURLToPath(new URL("./cache-handler.mjs", import.meta.url)),
+        cacheMaxMemorySize: 0,
+      }),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },

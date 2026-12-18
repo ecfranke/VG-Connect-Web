@@ -1,6 +1,6 @@
 import "server-only"
 
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { headers } from "next/headers"
 
 /* ── Signed form timestamp ────────────────────────────────────────────────
@@ -61,13 +61,15 @@ export async function clientIp() {
   return chain[0] ?? "unknown"
 }
 
-/* ── In-memory sliding-window rate limit ──────────────────────────────────
-   Fine for a single server. The admin enforces a second, database-backed
-   limit, so running several web instances is still safe. */
+/* ── Sliding-window rate limit ─────────────────────────────────────────────
+   With several workers (WORKERS in .env), the counts live in the main
+   process (scripts/next.mjs), so a limit is shared by every worker. With one
+   process they're kept here. The admin enforces a second, database-backed
+   limit as well. */
 
 const hits = new Map<string, number[]>()
 
-export function rateLimit(key: string, limit: number, windowMs: number) {
+function localLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now()
   const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs)
   if (list.length >= limit) {
@@ -81,4 +83,35 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
     for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k)
   }
   return true
+}
+
+type LimitReply = { type: "vg:rate-limit"; id: string; ok: boolean }
+const waiting = new Map<string, (ok: boolean) => void>()
+let listening = false
+
+/** true = allowed (and counted), false = over the limit */
+export function rateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  if (process.env.VG_WORKER !== "1" || typeof process.send !== "function")
+    return Promise.resolve(localLimit(key, limit, windowMs))
+  if (!listening) {
+    listening = true
+    process.on("message", (msg: LimitReply) => {
+      if (msg?.type !== "vg:rate-limit") return
+      waiting.get(msg.id)?.(msg.ok)
+      waiting.delete(msg.id)
+    })
+  }
+  const id = randomUUID()
+  return new Promise((resolve) => {
+    // If the main process doesn't answer, fall back to this worker's count
+    const timer = setTimeout(() => {
+      waiting.delete(id)
+      resolve(localLimit(key, limit, windowMs))
+    }, 2000)
+    waiting.set(id, (ok) => {
+      clearTimeout(timer)
+      resolve(ok)
+    })
+    process.send!({ type: "vg:rate-limit", id, key, limit, windowMs })
+  })
 }
