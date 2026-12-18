@@ -46,7 +46,7 @@ export default async function HomePage(props: { params: Promise<{ lang: string }
         {/* One headline in two tones; the browser picks the line break */}
         <h1 className="type-hero tracking-display mx-auto mt-3 max-w-[16ch] text-balance">
           {home.titleA}
-          {locale === "en" && " "}
+          {joinSpace(home.titleA, home.titleB) && " "}
           <span className="text-[var(--text-2)]">{home.titleB}</span>
         </h1>
         <p className="type-intro mx-auto mt-5 max-w-[40ch] text-balance text-[var(--text-2)]">{home.intro}</p>
@@ -259,4 +259,19 @@ function WhyIcon({ index }: { index: number }) {
       {paths[index % paths.length]}
     </svg>
   )
+}
+
+/** CJK characters and full-width punctuation: no space is needed beside them */
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/
+
+/**
+ * Whether the two headline parts need a space between them. Decided by the
+ * text itself, not the page language: 「所有运营商，」+「一站搞定。」 joins
+ * as is, while "All the DEALS" + "IN ONE PLACE" needs a space on either page.
+ */
+function joinSpace(a: string, b: string) {
+  const end = a.trimEnd().slice(-1)
+  const start = b.trimStart().charAt(0)
+  if (!end || !start) return false
+  return !CJK.test(end) && !CJK.test(start)
 }
