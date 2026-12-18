@@ -48,7 +48,8 @@ export function Footer({
         href: `${base}/mobile?carrier=${c.slug}`,
       })),
     },
-  ]
+    // A column with nothing in it (e.g. the catalog can't load) isn't shown
+  ].filter((col) => col.links.length > 0)
 
   return (
     <footer className="bg-[var(--bg-alt)] text-[12px] leading-[1.34] text-[var(--text-2)]">

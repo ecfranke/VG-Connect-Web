@@ -96,6 +96,16 @@ function Badge({ text, tone }: { text: string; tone: Tone }) {
   )
 }
 
+/**
+ * Plan grids: on wider screens the cards in a row share their row heights
+ * (CSS subgrid), so prices, selling points and buttons line up across cards
+ * even when one card has an extra line. Put this on the grid's <li>, and pass
+ * `aligned` to the card. The card has five parts: heading, data, price,
+ * selling points, button.
+ */
+export const ALIGNED_ITEM = "md:row-span-5 md:grid md:grid-rows-subgrid md:gap-6"
+const alignedCard = "md:row-span-5 md:grid md:grid-rows-subgrid md:gap-6"
+
 /** Selling points, listed once (see FeatureList) */
 function Features({
   items,
@@ -146,6 +156,7 @@ export function MobilePlanCard({
   className,
   compact,
   dealId,
+  aligned,
 }: {
   plan: MobilePlan
   carrier?: Carrier
@@ -156,15 +167,19 @@ export function MobilePlanCard({
   compact?: boolean
   /** Chosen from a deal's page: carry the deal into the form */
   dealId?: string
+  /** In a grid whose <li> has ALIGNED_ITEM: line up with the cards beside it */
+  aligned?: boolean
 }) {
   const badge = pick(plan.badgeEn, plan.badgeZh, locale)
   const title = withoutCarrier(pick(plan.titleEn, plan.titleZh, locale), carrier)
+  const hasSimFee = simFees(plan, locale, d.plans.simPhysical).length > 0
   return (
     <article
       aria-labelledby={`p-${plan.id}`}
       className={clsx(
         "flex h-full flex-col gap-6 rounded-[18px] bg-[var(--tile)] p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)] md:p-8",
         compact && "max-md:gap-4 max-md:p-5",
+        aligned && alignedCard,
         className
       )}
     >
@@ -201,20 +216,25 @@ export function MobilePlanCard({
         </p>
       </div>
 
-      <div className={clsx(compact && "max-md:hidden")}>
-        <Price {...plan} locale={locale} d={d} />
+      {/* Price and SIM fee are one part, so the selling points below start at
+          the same height in every card of the row */}
+      <div className={clsx("grid content-start gap-3", compact && !hasSimFee && "max-md:hidden")}>
+        <div className={clsx(compact && "max-md:hidden")}>
+          <Price {...plan} locale={locale} d={d} />
+        </div>
+        <SimFeeNote plan={plan} locale={locale} d={d} />
       </div>
 
-      <SimFeeNote plan={plan} locale={locale} d={d} className={clsx("-mt-3", compact && "max-md:-mt-2")} />
-
+      <div className="max-md:empty:hidden">
       <Features
         items={pickList(plan.featuresEn, plan.featuresZh, locale)}
         more={d.plans.moreFeatures}
         all={d.plans.allFeatures}
         compact={compact}
       />
+      </div>
 
-      <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
+      <div className={clsx("mt-auto self-end pt-2", compact && "max-md:pt-0")}>
         <Link
           href={`/${locale}/get-started?type=mobile&plan=${plan.id}${dealId ? `&deal=${dealId}` : ""}`}
           className="btn btn-primary w-full"
@@ -236,6 +256,7 @@ export function InternetPlanCard({
   className,
   compact,
   dealId,
+  aligned,
 }: {
   plan: InternetPlan
   carrier?: Carrier
@@ -247,6 +268,8 @@ export function InternetPlanCard({
   compact?: boolean
   /** Chosen from a deal's page: carry the deal into the form */
   dealId?: string
+  /** In a grid whose <li> has ALIGNED_ITEM: line up with the cards beside it */
+  aligned?: boolean
 }) {
   const down = speed(plan.downloadMbps)
   const up = speed(plan.uploadMbps)
@@ -257,6 +280,7 @@ export function InternetPlanCard({
       aria-labelledby={`i-${plan.id}`}
       className={clsx(
         "flex h-full flex-col gap-6 rounded-[18px] p-7 md:p-8",
+        aligned && alignedCard,
         tone === "dark"
           ? "bg-[#1d1d1f] text-[#f5f5f7] [--text-2:#a1a1a6] [--hairline:rgba(255,255,255,0.16)] [--text:#f5f5f7]"
           : "bg-[var(--tile)] shadow-[0_2px_12px_rgba(0,0,0,0.04)]",
@@ -300,14 +324,16 @@ export function InternetPlanCard({
         <Price {...plan} locale={locale} d={d} />
       </div>
 
+      <div className="max-md:empty:hidden">
       <Features
         items={pickList(plan.featuresEn, plan.featuresZh, locale)}
         more={d.plans.moreFeatures}
         all={d.plans.allFeatures}
         compact={compact}
       />
+      </div>
 
-      <div className={clsx("mt-auto pt-2", compact && "max-md:pt-0")}>
+      <div className={clsx("mt-auto self-end pt-2", compact && "max-md:pt-0")}>
         <Link
           href={`/${locale}/get-started?type=internet&plan=${plan.id}${dealId ? `&deal=${dealId}` : ""}`}
           className="btn btn-primary w-full"

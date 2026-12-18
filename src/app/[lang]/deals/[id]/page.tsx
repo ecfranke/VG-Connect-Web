@@ -11,7 +11,7 @@ import { pick } from "@/lib/i18n"
 
 import { Dot } from "@/components/dot"
 import { LocalNav } from "@/components/local-nav"
-import { InternetPlanCard, MobilePlanCard } from "@/components/plan-cards"
+import { ALIGNED_ITEM, InternetPlanCard, MobilePlanCard } from "@/components/plan-cards"
 
 // Cached on first visit, like the rest of the site
 export function generateStaticParams() {
@@ -104,13 +104,13 @@ export default async function DealPage(props: Props) {
               <p className="type-intro mt-3 max-w-[48ch] text-[var(--text-2)]">{d.deals.chooseIntro}</p>
               <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {plans.mobile.map((p) => (
-                  <li key={p.id}>
-                    <MobilePlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact dealId={deal.id} />
+                  <li key={p.id} className={ALIGNED_ITEM}>
+                    <MobilePlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact aligned dealId={deal.id} />
                   </li>
                 ))}
                 {plans.internet.map((p) => (
-                  <li key={p.id}>
-                    <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact dealId={deal.id} />
+                  <li key={p.id} className={ALIGNED_ITEM}>
+                    <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact aligned dealId={deal.id} />
                   </li>
                 ))}
               </ul>

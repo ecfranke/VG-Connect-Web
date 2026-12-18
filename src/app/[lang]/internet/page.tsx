@@ -11,7 +11,7 @@ import { pick } from "@/lib/i18n"
 import { FilterBar } from "@/components/filter-bar"
 import { FinePrint } from "@/components/fine-print"
 import { LocalNav } from "@/components/local-nav"
-import { InternetPlanCard } from "@/components/plan-cards"
+import { ALIGNED_ITEM, InternetPlanCard } from "@/components/plan-cards"
 
 // Reads the query string (filters / chosen plan), so it renders per request
 export const dynamic = "force-dynamic"
@@ -104,8 +104,8 @@ export default async function InternetPage(props: {
           {plans.length > 0 ? (
             <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {plans.map((p) => (
-                <li key={p.id}>
-                  <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact />
+                <li key={p.id} className={ALIGNED_ITEM}>
+                  <InternetPlanCard plan={p} carrier={carriers.get(p.carrierId)} locale={locale} d={d} compact aligned />
                 </li>
               ))}
             </ul>
